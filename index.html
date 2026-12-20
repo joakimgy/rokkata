@@ -61,6 +61,18 @@ section>p{color:var(--mut);margin:0 0 14px;max-width:70ch}
 .chip small{color:var(--mut);margin-left:6px;font-size:13px}
 .chip.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .chip.dim{opacity:.4}
+#leg{position:absolute;left:10px;top:10px;display:grid;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;pointer-events:none;opacity:.94}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cdot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;border:2px solid var(--card)}
+.ctag{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;font-size:12px;padding:3px 9px;border-radius:999px;border-width:2px;white-space:nowrap;line-height:1.3}
+.lgrow{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;font-size:14px}
+.lg{display:inline-flex;align-items:center;gap:8px}.lg i{width:24px;height:5px;border-radius:3px;flex:none}.lg i.d{height:0;border-top:3px dashed;border-radius:0}
+#sch svg{width:100%;min-width:760px;height:auto;display:block}
+.sn{cursor:pointer}.sn:focus{outline:none}.sn rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}.sn:hover rect,.sn:focus-visible rect,.sn.on rect{stroke:var(--acc);stroke-width:3}
+.sn text{fill:var(--ink);font-size:14px;font-weight:500}.sn text.s{fill:var(--mut);font-size:12px;font-weight:400}
+.sw{fill:none;stroke-width:5;stroke-linecap:round;cursor:pointer}.sw:hover,.sw.on{stroke-width:8}
+.iw{fill:none;stroke-width:2.5}
+.swl{font-size:12px;fill:var(--mut)}
 #fltd{margin:12px 0 0;max-width:70ch;font-size:15px}
 #info p.lbl{margin:0 0 6px}#info .rel{margin:0 0 14px;gap:6px}#info .rel .chip{min-height:36px;font-size:13px;padding:0 11px}
 .scroll{overflow-x:auto}
@@ -81,7 +93,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="tot"><b id="sum">–</b><span>totalt, utom valfria delar</span></div>
 </header>
 <div id="wrap">
-<div id="stage"><canvas id="cv" aria-label="3D-modell av rökkåtan. Dra för att snurra och klicka på delar."></canvas><div id="load">Laddar 3D-modellen …</div><div id="tip" hidden></div><div id="hint">Dra: snurra · Högerklick eller två fingrar: flytta · Scrolla eller nyp: zooma</div></div>
+<div id="stage"><canvas id="cv" aria-label="3D-modell av rökkåtan. Dra för att snurra och klicka på delar."></canvas><div id="load">Laddar 3D-modellen …</div><div id="tip" hidden></div><div id="hint">Dra: snurra · Högerklick eller två fingrar: flytta · Scrolla eller nyp: zooma</div><div id="tags" hidden></div><div id="leg" hidden></div></div>
 <aside id="info" aria-live="polite"></aside>
 </div>
 <div class="ctl">
@@ -89,9 +101,16 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="seg" role="group" aria-label="Väggar"><button type="button" id="w-solid" aria-pressed="false">Hela</button><button type="button" id="w-glass" aria-pressed="true">Genomskinliga</button><button type="button" id="w-hide" aria-pressed="false">Dolda</button></div>
 <label class="rng" for="ex">Dra isär <input type="range" id="ex" min="0" max="100" value="0"></label>
 <button type="button" id="heatbtn" aria-pressed="true">Varmrök i gång</button>
+<button type="button" id="cabbtn" aria-pressed="false">Visa kablar</button>
 <span class="lbl">Vy</span>
 <div class="seg" role="group" aria-label="Vy"><button type="button" id="v-home">Översikt</button><button type="button" id="v-front">Framifrån</button><button type="button" id="v-back">Styrlådan</button><button type="button" id="v-span">Spåndelen</button></div>
 </div>
+<section class="band" id="schema">
+<h2>Kopplingsschema</h2>
+<p>Så går strömmen från uttaget till elementen, och så styr ESP32 dem. Klicka på en ruta eller en kabel för att se var den sitter i modellen.</p>
+<div class="lgrow" id="leg2"></div>
+<div class="scroll"><div id="sch"></div></div>
+</section>
 <section class="band" id="parts">
 <h2>Alla delar</h2>
 <p>Välj vad ni vill förstå, så tonas allt annat ner och kameran flyttar dit. En del kan ingå i flera. Listan under är sorterad efter sort, som en inköpslista.</p>
@@ -210,6 +229,19 @@ brand:{c:'sa',n:'Brandsläckare',w:'Trähus med 1 800 [W] inuti. Pulversläckare
 multimeter:{c:'o',n:'Multimeter',w:'För att mäta elementens resistans och kontrollera kopplingar.',p:[200,400],o:1,l:[['bt','multimeter'],['co','multimeter'],['con','multimeter']]},
 labyrint:{c:'o',n:'Labyrint för kallrök (senare)',w:'Ligger i utdragslådan och pyr rökmjöl i många timmar utan el.',p:[300,600],o:1,l:[['am','kallrök labyrint'],['co','rökgenerator']]}
 };
+const KS={s230:['230 V till elementen och bimetallen','#d4553a'],sut:['230 V från uttaget','#e0611c'],giv:['Givarkabel, låg spänning','#7f6fdc'],kap:['Kapillärrör, ingen ström','#8aa6bf'],son:['Grilltermometerns sond','#2f9e8f']};
+const CAB={
+k_forl:{s:'sut',t:'Förlängningssladd',n:'Förlängningssladd',fr:'Utomhusuttaget med [JFB]',to:'Stickproppen under styrlådan',len:'Den ni redan har, helt utrullad',led:'[L], [N] och [PE]',buy:'uttag',rel:['uttag','matning'],w:'Er befintliga sladd för utomhusbruk. Skarven mot stickproppen ska hänga fritt, inte ligga på marken.'},
+k_mat:{s:'sut',t:'Matning',n:'Matningskabel från styrlådan',fr:'Förskruvningen längst till höger under styrlådan',to:'Stickproppen',len:'ca 1,5 m',led:'[L], [N] och [PE]',buy:'matning',rel:['matning','dosa','k_forl'],w:'Gummikabel 3G1,5. Den gör en båge nedåt före proppen, en [droppslinga|Droppslinga], så att regnvatten droppar av i stället för att rinna in i lådan.'},
+k_bim:{s:'s230',t:'Till bimetallen',n:'Silikonkabel till bimetalltermostaten',fr:'[WAGO]-klämman för [L] i styrlådan',to:'Bimetalltermostaten högt upp på bakväggen',len:'ca 1,5 m',led:'Två ledare: [L] dit och [L] tillbaka',buy:'silikon',rel:['bimetall','dosa','kanal'],w:'All ström till båda elementen går upp till bimetalltermostaten och tillbaka ner. Blir det över 130 °C högst upp i kåtan bryter den, och allt stannar tills ni trycker in återställningsknappen. Kabeln går i den högra kanalen, den för 230 V.'},
+k_grill:{s:'s230',t:'Till grillelementet',n:'Silikonkabel till grillelementet',fr:'SSR 1 i styrlådan',to:'Grillelementets plintar på bakväggen',len:'ca 2 m',led:'[L], [N] och [PE]',buy:'silikon',rel:['ssr','grill','silikon','kanal'],w:'Går ner i den högra kanalen och in genom den nedre genomföringen. [L] går till ena änden av slingan och [N] till den andra, via porslinsplintarna under plåtkåpan. [PE] skruvas fast i elementets hölje.'},
+k_under:{s:'s230',t:'Till underelementet',n:'Silikonkabel till underelementet',fr:'SSR 2 i styrlådan, efter ugnstermostaten',to:'Underelementets plintar på bakväggen',len:'ca 2 m',led:'[L], [N] och [PE]',buy:'silikon',rel:['ssr','ugnstermostat','under','silikon','kanal'],w:'Samma väg som kabeln till grillelementet, men fortsätter längs bakväggen till spånsidan. Ugnstermostaten i lådan bryter [L] före reläet om plattan blir för varm.'},
+k_givk:{s:'giv',t:'Givare i kåtan',n:'Givarkabel till kåtans givare',fr:'MAX6675 nr 1 i styrlådan',to:'Givaren i kåtan, ca 72 cm upp',len:'2 m',led:'Två trådar, plus och minus. Ingen 230 V.',buy:'max',rel:['max','esp32','kanal'],w:'Går i den vänstra kanalen, skild från 230 V-kablarna så att den svaga signalen inte störs. Genomföringen längre upp är en reserv om ni vill flytta givaren högre.'},
+k_givp:{s:'giv',t:'Givare på plattan',n:'Givarkabel till plattans givare',fr:'MAX6675 nr 2 i styrlådan',to:'Ovanpå stålplattan, vid kanten bredvid lådan',len:'2 m',led:'Två trådar, plus och minus. Ingen 230 V.',buy:'max',rel:['max','platta','esp32','kanal'],w:'Ner i den vänstra kanalen och in genom den nedre genomföringen. Givaren kläms fast under en [plåtbygel|Plåtbygel] ovanpå plattan.'},
+k_kap:{s:'kap',t:'Kapillärrör',n:'Ugnstermostatens kapillärrör',fr:'Ugnstermostaten i styrlådan',to:'[Känselkroppen|Känselkropp] ovanpå stålplattan',len:'Minst 1,5 m. Går inte att skarva.',led:'Ingen el. Ett tunt metallrör fyllt med vätska.',buy:'ugnstermostat',rel:['ugnstermostat','platta','kanal'],w:'Vätskan i känselkroppen utvidgas när plattan blir varm och trycker på brytaren i lådan. Går i den vänstra kanalen. Böj röret i mjuka bågar och klipp det aldrig.'},
+k_sond:{s:'son',t:'Sond',n:'Grilltermometerns sond',fr:'Sändaren utanpå luckan',to:'Maten på gallret',len:'Minst 1 m',led:'En egen apparat, inte kopplad till ESP32',buy:'termometer',rel:['termometer','galler'],w:'Sondkabeln går i springan vid luckan. Den tål värmen, men kläm den inte hårt.'}};
+for(const k in CAB){P[k]=Object.assign({c:'cab',p:[0,0],l:[],cab:1},CAB[k]);CAB[k].rel.forEach(r=>{(RL[k]=RL[k]||[]).push(r);(RL[r]=RL[r]||[]).push(k);});}
+[['strom',['k_forl','k_mat','k_bim','k_grill','k_under']],['styr',['k_givk','k_givp']],['spanv',['k_under','k_givp','k_kap']],['katv',['k_grill','k_bim','k_givk']],['mat',['k_sond']],['skydd',['k_bim','k_kap']]].forEach(([g,ks])=>F[g].k.push(...ks));
 const L=[['Matning, gummikabel 3G1,5','1,5 m','Från styrlådan ner till en höjd där skarven mot förlängningssladden hänger fritt från marken, plus droppslinga.'],['Silikonkabel 3G1,5','6 m','Grillelementet ca 2 m, underelementet ca 2 m och bimetalltermostaten högt upp ca 1,5 m, med 30 cm marginal per kabel.'],['Typ K-givare × 2','2 m vardera','Kåtagivaren behöver ca 1–1,5 m och plattgivaren ca 1,3 m. 1 m räcker inte.'],['Kapillärrör','minst 1,5 m','Från styrlådan till plattans ovansida är det ca 1,2 m. Kapa aldrig röret, rulla ihop resten i mjuka slingor.'],['Grilltermometerns sond','minst 1 m','Sändaren hänger utanpå nedre luckan.'],['Kabelkanal','ca 2 m','Från lådan ner till genomföringarna vid golvet och upp till bimetalltermostaten.']];
 
 const $=id=>document.getElementById(id);
@@ -218,31 +250,79 @@ const pt=p=>p[1]===0?'0 kr':f(p[0])+'–'+f(p[1])+' kr';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RX=/\[([^\]|]+)(?:\|([^\]]+))?\]/g;
 const mk=t=>t.replace(RX,(m,d,k)=>{k=k||d;return G[k]?'<button type="button" class="gl" data-g="'+esc(k)+'">'+d+'</button>':d;});
-let sel='',hov='',flt='',wallMode='glass',heatOn=true,api=null;
+let cabMode=false,sel='',hov='',flt='',wallMode='glass',heatOn=true,api=null;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let a=0,b=0;Object.values(P).forEach(p=>{if(!p.o){a+=p.p[0];b+=p.p[1];}});
 $('sum').textContent=f(a)+'–'+f(b)+' kr';
 
 $('flt').innerHTML='<button type="button" class="chip" data-f="" aria-pressed="true">Allt</button>'+Object.keys(F).map(g=>'<button type="button" class="chip" data-f="'+g+'" aria-pressed="false">'+F[g].n+'</button>').join('');
-function setFlt(id){flt=F[id]?id:'';document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===flt));const d=$('fltd');d.hidden=!flt;d.textContent=flt?F[flt].d:'';document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('dim',!!flt&&!F[flt].k.includes(c.dataset.k)));if(api){api.vis();if(flt)api.focus(F[flt].k);else api.view('home');}}
+function setCab(on,quiet){cabMode=on;$('cabbtn').setAttribute('aria-pressed',on);$('leg').hidden=!on;$('tags').hidden=!on;if(on&&flt){flt='';syncFlt();}if(api&&!quiet){api.vis();if(on)api.view('cab');}}
+function setFlt(id){flt=F[id]?id:'';if(flt&&cabMode)setCab(false,1);syncFlt();if(api){api.vis();if(flt)api.focus(F[flt].k);else api.view('home');}}
+function syncFlt(){document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===flt));const d=$('fltd');d.hidden=!flt;d.textContent=flt?F[flt].d:'';document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('dim',!!flt&&!F[flt].k.includes(c.dataset.k)));}
 function rel(k){const gs=Object.keys(F).filter(g=>F[g].k.includes(k)),rs=RL[k]||[];return (rs.length?'<p class="lbl">Hör ihop med</p><div class="chips rel">'+rs.map(r=>'<button type="button" class="chip" data-rk="'+r+'">'+P[r].n+'</button>').join('')+'</div>':'')+(gs.length?'<p class="lbl">Visa allt som hör till</p><div class="chips rel">'+gs.map(g=>'<button type="button" class="chip" data-f="'+g+'">'+F[g].n+'</button>').join('')+'</div>':'');}
 $('list').innerHTML=Object.keys(C).map(c=>{const ks=Object.keys(P).filter(k=>P[k].c===c);let s=0,t=0;ks.forEach(k=>{if(!P[k].o){s+=P[k].p[0];t+=P[k].p[1];}});return '<div class="grp">'+C[c]+(c!=='o'?'<span>'+f(s)+'–'+f(t)+' kr</span>':'<span>ingår inte i summan</span>')+'</div><div class="chips">'+ks.map(k=>'<button type="button" class="chip" data-k="'+k+'">'+P[k].n+'<small>'+pt(P[k].p)+'</small></button>').join('')+'</div>';}).join('');
+$('list').innerHTML+='<div class="grp">Kablarna<span>priset ingår i delarna ovan</span></div><div class="chips">'+Object.keys(CAB).map(k=>'<button type="button" class="chip" data-k="'+k+'"><span class="lg"><i style="background:'+KS[CAB[k].s][1]+'"></i>'+CAB[k].n+'</span></button>').join('')+'</div>';
+const lgHtml=Object.keys(KS).map(x=>'<span class="lg"><i style="background:'+KS[x][1]+'"></i>'+KS[x][0]+'</span>').join('');
+$('leg').innerHTML=lgHtml;
+$('leg2').innerHTML=lgHtml+'<span class="lg"><i class="d" style="border-color:var(--mut)"></i><span>[N] tillbaka i samma kabel</span></span><span class="lg"><i class="d" style="border-color:#8fb23a"></i><span>[PE], skyddsjord</span></span>'.replace(/\[(\w+)\]/g,(m,k)=>'<button type="button" class="gl" data-g="'+k+'">'+k+'</button>');
+$('sch').innerHTML=(()=>{
+const C2=k=>KS[k][1],RED=C2('s230'),OR=C2('sut'),PU=C2('giv'),KA=C2('kap');
+const nd=(k,x,y,w,h,t,sub)=>'<g class="sn" data-rk="'+k+'" tabindex="0" role="button" aria-label="'+t+'"><title>'+P[k].n+'</title><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8"/><text x="'+(x+w/2)+'" y="'+(y+h/2+(sub?-2:5))+'" text-anchor="middle">'+t+'</text>'+(sub?'<text class="s" x="'+(x+w/2)+'" y="'+(y+h/2+15)+'" text-anchor="middle">'+sub+'</text>':'')+'</g>';
+const wr=(k,c,d,da)=>'<path class="sw" data-rk="'+k+'" d="'+d+'" stroke="'+c+'"'+(da?' stroke-dasharray="'+da+'"':'')+'><title>'+P[k].n+'</title></path>';
+const iw=(c,d,da)=>'<path class="iw" d="'+d+'" stroke="'+c+'"'+(da?' stroke-dasharray="'+da+'"':'')+'/>';
+const tx=(x,y,t,a)=>'<text class="swl" x="'+x+'" y="'+y+'" text-anchor="'+(a||'middle')+'">'+t+'</text>';
+return '<svg viewBox="0 0 1000 525" role="img" aria-label="Kopplingsschema för rökkåtan">'
++iw('var(--mut)','M992 60 H997 V335 H350 V170 M992 200 H997','6 5')+tx(680,352,'N går tillbaka till WAGO i samma kablar')
++iw('#8fb23a','M295 155 H280 V313 H260','3 4')+tx(286,240,'PE','start')
++iw(RED,'M375 170 V365')+tx(381,280,'L + N','start')
++wr('k_forl',OR,'M115 130 H160')+tx(137,120,'sladd')
++wr('k_mat',OR,'M250 130 H295')+tx(272,120,'kabel')
++wr('k_bim',RED,'M390 130 H435 M560 130 H580')+tx(497,92,'all ström går via bimetallen')
++iw(RED,'M580 130 V60 H745 M580 130 V200 H600 M720 200 H745')
++wr('k_grill',RED,'M840 60 H870')+wr('k_under',RED,'M840 200 H870')
++wr('k_kap',KA,'M660 262 V225','4 3')+tx(667,248,'kapillärrör','start')
++iw(PU,'M390 390 H445')+tx(417,382,'5 V')
++iw(PU,'M560 390 H600')
++iw(PU,'M720 380 H790 V225 M720 400 H855 V72 H840')+tx(728,430,'styrsignal 3,3 V','start')
++iw(PU,'M500 415 V455')
++wr('k_givk',PU,'M560 470 H580 V457 H600')+wr('k_givp',PU,'M560 490 H580 V499 H600')
++nd('uttag',10,105,105,50,'Uttag med JFB','utomhus')
++nd('matning',160,105,90,50,'Stickpropp','under lådan')
++nd('dosa',295,90,95,80,'WAGO','L · N · PE')
++nd('bimetall',435,105,125,50,'Bimetall 130 °C','högt upp i kåtan')
++nd('ssr',745,35,95,50,'SSR 1','relä')
++nd('grill',870,35,122,50,'Grillelement','ca 1 800 W')
++nd('ugnstermostat',600,175,120,50,'Ugnstermostat','bryter vid 300 °C')
++nd('ssr',745,175,95,50,'SSR 2','relä')
++nd('under',870,175,122,50,'Underelement','ca 1 500 W')
++nd('ugnstermostat',600,262,120,44,'Känselkropp','på stålplattan')
++nd('plat',10,290,250,46,'All metall','elementens hölje och plåtarna')
++nd('natdel',295,365,95,50,'Nätdel','230 V → 5 V')
++nd('esp32',440,365,120,50,'ESP32','wifi till mobilen')
++nd('driv',600,365,120,50,'Drivsteg','förstärker signalen')
++nd('max',440,455,120,50,'MAX6675 × 2','läser givarna')
++nd('max',600,440,150,34,'Givare i kåtan')
++nd('max',600,482,150,34,'Givare på plattan')
++'</svg>';})();
 $('lent').tBodies[0].innerHTML=L.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
 $('glt').tBodies[0].innerHTML=Object.keys(G).map(k=>'<tr><td><b>'+esc(k)+'</b></td><td>'+esc(G[k])+'</td></tr>').join('');
 
 function info(k){const el=$('info'),p=P[k];
 if(!p){el.innerHTML=$('intro').innerHTML;setHeatText();return;}
 const has=api?api.has(k):true;
+if(p.cab){el.innerHTML='<p class="cat">Kabel · '+KS[p.s][0]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p><dl><dt>Från</dt><dd>'+mk(p.fr)+'</dd><dt>Till</dt><dd>'+mk(p.to)+'</dd><dt>Längd</dt><dd>'+p.len+'</dd><dt>Ledare</dt><dd>'+mk(p.led)+'</dd></dl>'+rel(k)+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';return;}
 el.innerHTML='<p class="cat">'+C[p.c]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p>'+rel(k)+'<dl><dt>Pris</dt><dd>'+pt(p.p)+(p.o?' (valfritt, ingår inte i summan)':'')+'</dd>'+(p.len?'<dt>Längd</dt><dd>'+p.len+'</dd>':'')+'</dl>'+(p.l.length?'<p class="lks">'+p.l.map(x=>'<a href="'+S[x[0]][1]+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">'+S[x[0]][0]+': '+esc(x[1])+' ↗</a>').join('')+'</p>':'')+(has?'':'<p class="mut">Den här delen syns inte i modellen.</p>')+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';}
 
-function choose(k,fly){sel=P[k]?k:'';info(sel);document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===sel));if(fly&&sel&&api)api.focus(sel);}
+function choose(k,fly){sel=P[k]?k:'';info(sel);document.querySelectorAll('#sch [data-rk]').forEach(n=>n.classList.toggle('on',n.dataset.rk===sel));document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===sel));if(fly&&sel&&api)api.focus(sel);}
 
 document.addEventListener('click',e=>{const g=e.target.closest('.gl');if(g){const x=$('glx');if(x){x.hidden=false;x.innerHTML='<b>'+esc(g.dataset.g)+':</b> '+esc(G[g.dataset.g]);}return;}
 if(e.target.closest('#clr')){choose('',false);return;}
 const c=e.target.closest('#list .chip');if(c){choose(c.dataset.k===sel?'':c.dataset.k,true);if(innerWidth<980)$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});return;}
 const fl=e.target.closest('[data-f]');if(fl){setFlt(fl.dataset.f);return;}
-const rk=e.target.closest('[data-rk]');if(rk){choose(rk.dataset.rk,true);}});
+const rk=e.target.closest('[data-rk]');if(rk){choose(rk.dataset.rk,true);if(rk.closest('#sch'))$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}});
+document.addEventListener('keydown',e=>{const n=e.target.closest&&e.target.closest('#sch [data-rk]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();n.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
+$('cabbtn').addEventListener('click',()=>setCab(!cabMode));
 
 let phase='';
 function setHeatText(){const h=$('heat');if(!h)return;h.textContent=!heatOn?'Värmen är av':phase==='u'?'Nu: underelementet på, grillelementet av':'Nu: grillelementet på, underelementet av';}
@@ -261,7 +341,7 @@ const R=new T.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(36,1,1,3000);
-const VIEWS={home:[[250,205,300],[0,112,0]],front:[[0,140,340],[0,118,0]],back:[[90,150,-250],[0,110,-40]],span:[[-150,105,125],[-14,58,0]]};
+const VIEWS={home:[[250,205,300],[0,112,0]],front:[[0,140,340],[0,118,0]],back:[[90,150,-250],[0,110,-40]],span:[[-150,105,125],[-14,58,0]],cab:[[115,130,-170],[4,92,-30]]};
 cam.position.set(...VIEWS.home[0]);
 const ctl=new T.OrbitControls(cam,cv);ctl.target.set(...VIEWS.home[1]);ctl.enableDamping=true;ctl.minDistance=40;ctl.maxDistance=800;ctl.maxPolarAngle=Math.PI*.495;ctl.update();
 scene.add(new T.HemisphereLight(0xffffff,0x6b5a48,.85));
@@ -350,7 +430,7 @@ cyl(.7,70,STEEL,'hang',0,B+155,0,{r:[Math.PI/2,0,0],m:MET});
 [-34,34].forEach(z=>box(4,3,1.4,DARK,'hang',0,B+153.5,z));
 [-24,-12,0,12,24].forEach((z,i)=>{put(new T.TorusGeometry(1,.18,6,14),STEEL,'hang',[0,B+153.4,z],{r:[0,Math.PI/2,0]});cyl(1.35,20+(i%2)*4,0x8a3b25,'hang',0,B+141-(i%2)*2,z,{np:1});});
 
-[[72,'max'],[137,'max']].forEach(([h,k])=>{cyl(.35,15,0x9a9aa0,k,-8,B+h,-27.6,{r:[Math.PI/2,0,0],m:MET});put(new T.SphereGeometry(.8,12,10),PURP,k,[-8,B+h,-20],{});box(3,3,1,DARK,k,-8,B+h,-34.4);});
+[[72,'max']].forEach(([h,k])=>{cyl(.35,15,0x9a9aa0,k,-8,B+h,-27.6,{r:[Math.PI/2,0,0],m:MET});put(new T.SphereGeometry(.8,12,10),PURP,k,[-8,B+h,-20],{});box(3,3,1,DARK,k,-8,B+h,-34.4);});
 cyl(1.5,1.8,0xf0997b,'bimetall',8,B+170,-33.9,{r:[Math.PI/2,0,0]});box(4.5,4.5,.4,DARK,'bimetall',8,B+170,-34.8,{m:MET});
 cyl(.6,1.4,0xb03a2e,'bimetall',8,B+170,-32.5,{r:[Math.PI/2,0,0]});
 
@@ -387,12 +467,8 @@ put(new T.ConeGeometry(2,5,14),0x3d7ec4,'intag',[-58,B+7,12],{g:'left',r:[0,0,-M
 [-6,6].forEach(z=>put(new T.ConeGeometry(2.4,6,14),0x3d7ec4,'intag',[59,B+7,z],{g:'right',r:[0,0,Math.PI/2]}));
 
 [[8,52],[-8,52],[-8,112],[-8,177],[8,210]].forEach(([x,y])=>cyl(1.1,1.4,0x222222,'kanal',x,y,-37.9,{r:[Math.PI/2,0,0]}));
-box(3.6,158,2.6,0xf1efea,'kanal',8,131,-38.6,{edge:1});
-box(3.6,125,2.6,0xf1efea,'kanal',-8,114.5,-38.6,{edge:1});
-tube([[8,52,-35.4],[10,53.5,-34.4],[20.5,55,-33.2]],.42,SIL,'silikon');
-tube([[8,52,-35.4],[4,51,-34.4],[-10,52,-34.4],[-23.5,55.4,-33.2]],.42,SIL,'silikon');
-tube([[-9,58,-7],[-9,58,-20],[-9,57,-31],[-8,52.5,-35.6]],.22,PURP,'max');
-tube([[-5.5,58.1,-8],[-5.5,58.2,-20],[-6.5,57,-31],[-8,52,-35.6]],.2,CAP,'ugnstermostat',{m:MET});
+box(3.6,158,2.6,0xf1efea,'kanal',8,131,-38.6,{edge:1,glass:.4});
+box(3.6,125,2.6,0xf1efea,'kanal',-8,114.5,-38.6,{edge:1,glass:.4});
 
 const BX=0,BY=115,BZ=-46.7;
 box(32,26,13,0xd7dadd,'dosa',BX,BY,BZ,{glass:.3,np:1,edge:1,m:{roughness:.3}});
@@ -409,21 +485,30 @@ cyl(.5,12,0x1d1d1d,'esp32',-12,BY+19,BZ-3);cyl(1,1.5,0xc0a060,'esp32',-12,BY+13.
 [-12,-8.5].forEach(x=>box(1.6,2.4,.3,0xb0262c,'max',x,BY+1,-41));
 box(5,3.5,.3,0x3c7a3c,'driv',-10,BY-6,-41);[-11.4,-8.6].forEach(x=>box(.8,1,.6,0x111111,'driv',x,BY-6,-41.4));
 [-12,-8,-4,0,4,8,12].forEach(x=>cyl(.9,1.6,0x3a3a3a,'dosa',x,BY-13.8,BZ));
-tube([[4,BY-14.5,BZ],[5,99,-44],[8,97,-40.5],[8,95,-39.6]],.4,SIL,'silikon');
-tube([[8,BY-14.5,BZ],[8,99,-44],[8.2,97,-40.5],[8,95.5,-39.6]],.4,SIL,'silikon');
-tube([[0,BY-14.5,BZ],[2,98,-44],[7,96,-40.5],[8,94.5,-39.6]],.4,SIL,'bimetall');
-tube([[-8,BY-14.5,BZ],[-8,98,-44],[-8,96,-40.5],[-8,95,-39.6]],.22,PURP,'max');
-tube([[-12,BY-14.5,BZ],[-11,98,-44],[-8.6,96,-40.5],[-8,94.6,-39.6]],.22,PURP,'max');
-tube([[-4,BY-14.5,BZ],[-5,98,-44],[-7.4,96,-40.5],[-8,94,-39.6]],.2,CAP,'ugnstermostat',{m:MET});
-tube([[12,BY-14.5,BZ],[12.5,94,-47.5],[15,88,-49.5],[18,87,-51],[20,91,-52],[21.5,84,-53.5],[22,66,-54]],.5,0x1b1b1b,'matning');
 box(3.4,5,3.4,0x1b1b1b,'matning',22,62,-54);
 box(4.4,6,4.4,0xe0611c,'uttag',22,56.2,-54);
-tube([[22,53,-54],[23,40,-56],[27,14,-60],[32,1.2,-68],[60,1.2,-90],[86,1.2,-104],[95,1.4,-110],[97,12,-111.6],[97,40,-111.6]],.5,0xe0611c,'uttag');
 box(6,62,6,0x6e5236,'uttag',100,31,-116);box(9,11,5,0x8e9296,'uttag',100,46,-111.6,{edge:1});
 cyl(6,42,0xc22d23,'brand',78,21,46,{m:{roughness:.35,metalness:.2}});cyl(1.6,5,0x222222,'brand',78,44.5,46);
 
-tube([[6,B+87.5,0],[8,B+89,10],[12,B+90.5,26],[16,B+90.2,36],[19,B+86,38.8],[21,B+84,39.4]],.18,0x8c8c8c,'termometer');
 box(6,8,2.4,0xf4f4f4,'termometer',22,B+80,39.6,{edge:1});
+
+const CP={
+k_forl:[[22,53,-54],[23,40,-56],[27,14,-60],[32,1.2,-68],[60,1.2,-90],[86,1.2,-104],[95,1.4,-110],[97,12,-111.6],[97,40,-111.6]],
+k_mat:[[12,BY-14.5,BZ],[12.5,94,-47.5],[15,88,-49.5],[18,87,-51],[20,91,-52],[21.5,84,-53.5],[22,66,-54]],
+k_bim:[[0,BY-14.5,BZ],[0,97,-46],[5,94,-41.5],[9,90,-38.6],[9,130,-38.6],[9,204,-38.6],[8.6,208.5,-38],[8,210,-36.5],[8,210,-34.9]],
+k_grill:[[4,BY-14.5,BZ],[4,97,-46],[6,94.5,-41.5],[7,91,-38.6],[7,60,-38.6],[7.6,54,-38.4],[8,52,-36.8],[9,52.6,-35],[12,54,-34],[20.5,55,-33.2]],
+k_under:[[8,BY-14.5,BZ],[8,97,-46],[8,94.5,-41.5],[8,91,-38.6],[8,60,-38.6],[8,54,-38.4],[8,52,-36.8],[6,51.2,-35],[-10,52,-34.4],[-23.5,55.4,-33.2]],
+k_givk:[[-12,BY-14.5,BZ],[-11.5,97,-46],[-9,94,-41.5],[-7,91,-38.6],[-7,106,-38.6],[-7.6,110.5,-38.2],[-8,112,-36.6],[-8,112,-34.9]],
+k_givp:[[-8,BY-14.5,BZ],[-8,97,-46],[-8.6,94,-41.5],[-9,90,-38.6],[-9,58,-38.6],[-8.6,53.6,-38.2],[-8,52.4,-36.4],[-8.5,54,-34],[-9,57,-31],[-9,58,-20],[-9,58,-7.5]],
+k_kap:[[-4,BY-14.5,BZ],[-4.5,97,-46],[-6.6,94,-41.5],[-8,90,-38.6],[-8,58,-38.6],[-8,53.6,-38.2],[-8,52,-36.4],[-7,54,-34],[-6.5,57,-31],[-5.5,58.2,-20],[-5.5,58.1,-8]],
+k_sond:[[6,B+87.5,0],[8,B+89,10],[12,B+90.5,26],[16,B+90.2,36],[19,B+86,38.8],[21,B+84,39.4]]};
+const CR={s230:.42,sut:.5,giv:.24,kap:.2,son:.18};
+const CRX={s230:1.1,sut:1.1,giv:.85,kap:.7,son:.6};
+for(const k in CP){const s=P[k].s,c=new T.Color(KS[s][1]).getHex();tube(CP[k],CR[s],c,k,s==='kap'?{m:MET}:{});const f=tube(CP[k],CRX[s],c,k,{m:{emissive:c,emissiveIntensity:.35}});f.userData.cabx=1;f.castShadow=false;}
+const CEND=['grill','under','bimetall','max','ugnstermostat','silikon','matning','uttag','termometer','kanal','dosa','ssr','esp32','natdel','driv','platta'];
+const TG=Object.keys(CP).map(k=>{const d=document.createElement('span');d.className='cdot';d.style.background=KS[P[k].s][1];$('tags').appendChild(d);const b=document.createElement('button');b.type='button';b.className='ctag';b.dataset.rk=k;b.textContent=P[k].t;b.style.borderColor=KS[P[k].s][1];$('tags').appendChild(b);const p=CP[k][CP[k].length-1];return {b,d,v:new T.Vector3(p[0],p[1],p[2])};});
+const tv=new T.Vector3();
+function placeTags(){const W=stage.clientWidth,H=stage.clientHeight,r=[];for(const t of TG){tv.copy(t.v).project(cam);if(tv.z>1||Math.abs(tv.x)>1.02||Math.abs(tv.y)>1.02){t.b.hidden=t.d.hidden=true;continue;}t.b.hidden=t.d.hidden=false;let x=(tv.x+1)/2*W,y=(1-tv.y)/2*H;t.d.style.transform='translate('+Math.round(x-5)+'px,'+Math.round(y-5)+'px)';const w=t.b.offsetWidth||90,h=26;for(let i=0;i<10;i++){const q=r.find(q=>Math.abs(q[0]-x)<(q[2]+w)/2+4&&Math.abs(q[1]-y)<h);if(!q)break;y=q[1]+h;}r.push([x,y,w]);t.b.style.transform='translate('+Math.round(x-w/2)+'px,'+Math.round(y-34)+'px)';}}
 
 const N=90,sp=new Float32Array(N*3),sd=[];for(let i=0;i<N;i++)sd.push({t:Math.random()*1.15,a:Math.random()*6.28,r:Math.random(),v:.05+Math.random()*.04});
 const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));
@@ -434,7 +519,9 @@ puff(0);
 
 function vis(){for(const m of meshes){const u=m.userData,mt=m.material;let op=u.glass,show=true;
 if(u.wall){if(wallMode==='hide')show=false;else if(wallMode==='glass')op=Math.min(op,.13);}
-if(flt&&!F[flt].k.includes(u.k))op=Math.min(op,.07);
+if(u.cabx)show=cabMode;
+if(cabMode){if(P[u.k].cab)op=1;else if(u.k==='kanal')op=Math.min(op,.15);else if(CEND.includes(u.k))op=Math.min(op,.5);else op=Math.min(op,.06);}
+else if(flt&&!F[flt].k.includes(u.k))op=Math.min(op,.07);
 m.visible=show;mt.transparent=op<1;mt.opacity=op;mt.depthWrite=op>=1;m.castShadow=op>=1;mt.needsUpdate=true;u.pick=show&&op>=.25&&!u.np;}}
 vis();
 function explode(t){for(const n in EX)grp[n].position.set(EX[n][0]*t,EX[n][1]*t,EX[n][2]*t);}
@@ -471,8 +558,9 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 if(tw){let q=Math.min(1,(now-tw.s)/750);q=q<.5?2*q*q:1-((-2*q+2)**2)/2;cam.position.lerpVectors(tw.p0,tw.p1,q);ctl.target.lerpVectors(tw.t0,tw.t1,q);if(q>=1)tw=null;}
 ctl.update();
 const ph=heatOn?(Math.floor(now/3500)%2?'u':'g'):'';if(ph!==phase){phase=ph;setHeatText();}
-smoke.visible=heatOn;if(heatOn&&!reduce)puff(dt);
-for(const m of meshes){const u=m.userData,mt=m.material;if(sel&&u.k===sel){mt.emissive.copy(ACC);mt.emissiveIntensity=.55;}else if(hov&&u.k===hov){mt.emissive.copy(ACC);mt.emissiveIntensity=.25;}else if(sel&&RL[sel]&&RL[sel].includes(u.k)){mt.emissive.copy(ACC);mt.emissiveIntensity=.14;}else if(u.heat&&u.heat===ph){mt.emissive.copy(HOT);mt.emissiveIntensity=.95;}else{mt.emissive.copy(BLK);}}
+if(cabMode)placeTags();
+smoke.visible=heatOn&&!cabMode;if(heatOn&&!reduce)puff(dt);
+for(const m of meshes){const u=m.userData,mt=m.material;if(sel&&u.k===sel){mt.emissive.copy(ACC);mt.emissiveIntensity=.55;}else if(hov&&u.k===hov){mt.emissive.copy(ACC);mt.emissiveIntensity=.25;}else if(sel&&RL[sel]&&RL[sel].includes(u.k)){mt.emissive.copy(ACC);mt.emissiveIntensity=.14;}else if(u.heat&&u.heat===ph){mt.emissive.copy(HOT);mt.emissiveIntensity=.95;}else if(u.cabx){mt.emissive.copy(mt.color);mt.emissiveIntensity=.35;}else{mt.emissive.copy(BLK);}}
 R.render(scene,cam);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 }
