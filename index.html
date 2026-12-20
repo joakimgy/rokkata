@@ -60,6 +60,9 @@ section>p{color:var(--mut);margin:0 0 14px;max-width:70ch}
 .chip{font-size:14px;min-height:40px;border-radius:999px;padding:0 14px}
 .chip small{color:var(--mut);margin-left:6px;font-size:13px}
 .chip.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.chip.dim{opacity:.4}
+#fltd{margin:12px 0 0;max-width:70ch;font-size:15px}
+#info p.lbl{margin:0 0 6px}#info .rel{margin:0 0 14px;gap:6px}#info .rel .chip{min-height:36px;font-size:13px;padding:0 11px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -91,8 +94,9 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 </div>
 <section class="band" id="parts">
 <h2>Alla delar</h2>
-<p>Tryck på en del för att se den i modellen. Välj ett område för att tona ner allt annat.</p>
+<p>Välj vad ni vill förstå, så tonas allt annat ner och kameran flyttar dit. En del kan ingå i flera. Listan under är sorterad efter sort, som en inköpslista.</p>
 <div class="chips" id="flt"></div>
+<p class="mut" id="fltd" hidden></p>
 <div id="list"></div>
 </section>
 <section class="band two" style="padding-top:0">
@@ -159,6 +163,16 @@ const G={
 };
 const S={co:['Clas Ohlson SE','https://www.clasohlson.com/se/search?text='],con:['Clas Ohlson NO','https://www.clasohlson.com/no/search?text='],kj:['Kjell SE','https://www.kjell.com/se/sok?q='],kjn:['Kjell NO','https://www.kjell.com/no/sok?q='],bh:['Bauhaus SE','https://www.bauhaus.se/catalogsearch/result/?q='],bt:['Biltema SE','https://www.biltema.se/soksida/?query='],btn:['Biltema NO','https://www.biltema.no/sokeside/?query='],ek:['Electrokit','https://www.electrokit.com/search.php?keyword='],am:['Amazon.se','https://www.amazon.se/s?k=']};
 const C={k:'Kåtan',s:'Spåndelen',e:'Element',el:'El och styrning',sa:'Säkerhet och mätning',o:'Valfritt'};
+const F={
+stomme:{n:'Stommen och utsidan',d:'Det som bär kåtan och skyddar den mot väder och värme.',k:['sockel','panel','lister','beslag','skruv','farg','plat','ventil']},
+mat:{n:'Maten',d:'Där maten ligger och hänger, och det som fångar fett och droppar.',k:['galler','hang','dropp','termometer']},
+luft:{n:'Luft och rök',d:'Luften kommer in genom intagen nedtill, tar med sig röken från spånet förbi maten och går ut genom spjället i taket.',k:['intag','lada','span','skarm','ventil']},
+spanv:{n:'Spånvärmen',d:'Underelementet sitter fastklämt under stålplattan och värmer den så att spånet i lådan pyr. En givare mäter plattan, och ugnstermostaten bryter strömmen om plattan blir över ca 300 °C.',k:['under','platta','stativ','lada','span','ugnstermostat','max','ssr','silikon']},
+katv:{n:'Kåtvärmen',d:'Grillelementet värmer luften i kåtan till 60–90 °C. En givare och grilltermometern mäter, och bimetalltermostaten högt upp bryter om det blir över 130 °C.',k:['grill','skarm','bimetall','max','termometer','ssr','silikon']},
+strom:{n:'Strömmens väg (230 V)',d:'Från uttaget med jordfelsbrytare, via sladden in i styrlådan, genom termostaterna och reläerna och ut i silikonkabeln till elementen.',k:['uttag','matning','dosa','ugnstermostat','bimetall','ssr','silikon','kanal','grill','under']},
+styr:{n:'Styrningen',d:'ESP32 läser givarna och slår av och på reläerna. Allt här går på 5 V eller lägre, utom reläernas strömsida.',k:['natdel','esp32','max','driv','ssr','dosa','kanal']},
+skydd:{n:'Säkerhet',d:'Det som skyddar även om mjukvaran krånglar eller ett relä fastnar i påslaget läge.',k:['uttag','bimetall','ugnstermostat','plat','termometer','brand']}};
+const RL={};[['under','platta'],['under','stativ'],['under','ugnstermostat'],['under','ssr'],['under','silikon'],['platta','lada'],['platta','ugnstermostat'],['platta','max'],['lada','span'],['span','skarm'],['grill','ssr'],['grill','silikon'],['grill','bimetall'],['grill','skarm'],['bimetall','dosa'],['bimetall','silikon'],['ugnstermostat','dosa'],['ssr','driv'],['ssr','dosa'],['driv','esp32'],['esp32','natdel'],['esp32','max'],['max','kanal'],['natdel','dosa'],['dosa','matning'],['matning','uttag'],['silikon','kanal'],['termometer','galler'],['intag','lada'],['intag','ventil'],['galler','dropp'],['hang','galler'],['dropp','grill'],['panel','lister'],['panel','beslag'],['panel','plat'],['sockel','panel']].forEach(([a,b])=>{(RL[a]=RL[a]||[]).push(b);(RL[b]=RL[b]||[]).push(a);});
 const P={
 panel:{c:'k',n:'Stående spontad panel och reglar',w:'Kåtans väggar av stående spontad panel av gran, ca 22 mm, på reglar 45×45, som på förebilden. Sponten gör att det inte blir glipor när träet krymper av värmen. Gran kådar mindre än furu, vilket är bra på insidan där det blir 90 °C. Aldrig tryckimpregnerat.',p:[1400,2800],l:[['bh','spontad panel gran'],['bh','regel 45x45']]},
 sockel:{c:'k',n:'Sockel med grus',w:'Lyfter kåtan från markfukten, ger plats för luftintagen och ett golv som inte kan brinna.',p:[500,1500],l:[['bh','betongplint'],['bh','makadam']]},
@@ -210,7 +224,9 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let a=0,b=0;Object.values(P).forEach(p=>{if(!p.o){a+=p.p[0];b+=p.p[1];}});
 $('sum').textContent=f(a)+'–'+f(b)+' kr';
 
-$('flt').innerHTML='<button type="button" class="chip" data-f="" aria-pressed="true">Allt</button>'+Object.keys(C).filter(c=>c!=='o').map(c=>'<button type="button" class="chip" data-f="'+c+'" aria-pressed="false">'+C[c]+'</button>').join('');
+$('flt').innerHTML='<button type="button" class="chip" data-f="" aria-pressed="true">Allt</button>'+Object.keys(F).map(g=>'<button type="button" class="chip" data-f="'+g+'" aria-pressed="false">'+F[g].n+'</button>').join('');
+function setFlt(id){flt=F[id]?id:'';document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===flt));const d=$('fltd');d.hidden=!flt;d.textContent=flt?F[flt].d:'';document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('dim',!!flt&&!F[flt].k.includes(c.dataset.k)));if(api){api.vis();if(flt)api.focus(F[flt].k);else api.view('home');}}
+function rel(k){const gs=Object.keys(F).filter(g=>F[g].k.includes(k)),rs=RL[k]||[];return (rs.length?'<p class="lbl">Hör ihop med</p><div class="chips rel">'+rs.map(r=>'<button type="button" class="chip" data-rk="'+r+'">'+P[r].n+'</button>').join('')+'</div>':'')+(gs.length?'<p class="lbl">Visa allt som hör till</p><div class="chips rel">'+gs.map(g=>'<button type="button" class="chip" data-f="'+g+'">'+F[g].n+'</button>').join('')+'</div>':'');}
 $('list').innerHTML=Object.keys(C).map(c=>{const ks=Object.keys(P).filter(k=>P[k].c===c);let s=0,t=0;ks.forEach(k=>{if(!P[k].o){s+=P[k].p[0];t+=P[k].p[1];}});return '<div class="grp">'+C[c]+(c!=='o'?'<span>'+f(s)+'–'+f(t)+' kr</span>':'<span>ingår inte i summan</span>')+'</div><div class="chips">'+ks.map(k=>'<button type="button" class="chip" data-k="'+k+'">'+P[k].n+'<small>'+pt(P[k].p)+'</small></button>').join('')+'</div>';}).join('');
 $('lent').tBodies[0].innerHTML=L.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
 $('glt').tBodies[0].innerHTML=Object.keys(G).map(k=>'<tr><td><b>'+esc(k)+'</b></td><td>'+esc(G[k])+'</td></tr>').join('');
@@ -218,14 +234,15 @@ $('glt').tBodies[0].innerHTML=Object.keys(G).map(k=>'<tr><td><b>'+esc(k)+'</b></
 function info(k){const el=$('info'),p=P[k];
 if(!p){el.innerHTML=$('intro').innerHTML;setHeatText();return;}
 const has=api?api.has(k):true;
-el.innerHTML='<p class="cat">'+C[p.c]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p><dl><dt>Pris</dt><dd>'+pt(p.p)+(p.o?' (valfritt, ingår inte i summan)':'')+'</dd>'+(p.len?'<dt>Längd</dt><dd>'+p.len+'</dd>':'')+'</dl>'+(p.l.length?'<p class="lks">'+p.l.map(x=>'<a href="'+S[x[0]][1]+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">'+S[x[0]][0]+': '+esc(x[1])+' ↗</a>').join('')+'</p>':'')+(has?'':'<p class="mut">Den här delen syns inte i modellen.</p>')+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';}
+el.innerHTML='<p class="cat">'+C[p.c]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p>'+rel(k)+'<dl><dt>Pris</dt><dd>'+pt(p.p)+(p.o?' (valfritt, ingår inte i summan)':'')+'</dd>'+(p.len?'<dt>Längd</dt><dd>'+p.len+'</dd>':'')+'</dl>'+(p.l.length?'<p class="lks">'+p.l.map(x=>'<a href="'+S[x[0]][1]+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">'+S[x[0]][0]+': '+esc(x[1])+' ↗</a>').join('')+'</p>':'')+(has?'':'<p class="mut">Den här delen syns inte i modellen.</p>')+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';}
 
 function choose(k,fly){sel=P[k]?k:'';info(sel);document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===sel));if(fly&&sel&&api)api.focus(sel);}
 
 document.addEventListener('click',e=>{const g=e.target.closest('.gl');if(g){const x=$('glx');if(x){x.hidden=false;x.innerHTML='<b>'+esc(g.dataset.g)+':</b> '+esc(G[g.dataset.g]);}return;}
 if(e.target.closest('#clr')){choose('',false);return;}
 const c=e.target.closest('#list .chip');if(c){choose(c.dataset.k===sel?'':c.dataset.k,true);if(innerWidth<980)$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});return;}
-const fl=e.target.closest('#flt .chip');if(fl){flt=fl.dataset.f;document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x===fl));if(api)api.vis();}});
+const fl=e.target.closest('[data-f]');if(fl){setFlt(fl.dataset.f);return;}
+const rk=e.target.closest('[data-rk]');if(rk){choose(rk.dataset.rk,true);}});
 
 let phase='';
 function setHeatText(){const h=$('heat');if(!h)return;h.textContent=!heatOn?'Värmen är av':phase==='u'?'Nu: underelementet på, grillelementet av':'Nu: grillelementet på, underelementet av';}
@@ -417,7 +434,7 @@ puff(0);
 
 function vis(){for(const m of meshes){const u=m.userData,mt=m.material;let op=u.glass,show=true;
 if(u.wall){if(wallMode==='hide')show=false;else if(wallMode==='glass')op=Math.min(op,.13);}
-if(flt&&P[u.k].c!==flt)op=Math.min(op,.07);
+if(flt&&!F[flt].k.includes(u.k))op=Math.min(op,.07);
 m.visible=show;mt.transparent=op<1;mt.opacity=op;mt.depthWrite=op>=1;m.castShadow=op>=1;mt.needsUpdate=true;u.pick=show&&op>=.25&&!u.np;}}
 vis();
 function explode(t){for(const n in EX)grp[n].position.set(EX[n][0]*t,EX[n][1]*t,EX[n][2]*t);}
@@ -431,11 +448,11 @@ function go(p,t){if(reduce){cam.position.copy(p);ctl.target.copy(t);return;}tw={
 function vp(n){const t=new T.Vector3(...VIEWS[n][1]),p=new T.Vector3(...VIEWS[n][0]);return [p.sub(t).multiplyScalar(Math.max(1,1.25/cam.aspect)).add(t),t];}
 function view(n){const v=vp(n);go(v[0],v[1]);}
 const OUT=['panel','beslag','sockel','dosa','natdel','esp32','ssr','driv','kanal','matning','uttag','brand','ventil','intag','termometer','lada'];
-function focus(k){const bb=new T.Box3();meshes.forEach(m=>{if(m.userData.k===k&&m.visible)bb.expandByObject(m);});if(bb.isEmpty())return;
-if(wallMode==='solid'&&!OUT.includes(k))setWalls('glass');
-const c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()).length(),dir=c.z<-38?new T.Vector3(.45,.3,-1).normalize():cam.position.clone().sub(ctl.target).normalize();go(c.clone().add(dir.multiplyScalar(Math.max(60,sz*1.9))),c);}
+function focus(k){const ks=[].concat(k),bb=new T.Box3();meshes.forEach(m=>{if(ks.includes(m.userData.k)&&m.visible)bb.expandByObject(m);});if(bb.isEmpty())return;
+if(wallMode==='solid'&&ks.some(x=>!OUT.includes(x)))setWalls('glass');
+const c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()).length(),dir=c.z<-38?new T.Vector3(.45,.3,-1).normalize():cam.position.clone().sub(ctl.target).normalize();go(c.clone().add(dir.multiplyScalar(Math.max(60,sz*(ks.length>1?1.25:1.9)))),c);}
 const has=k=>meshes.some(m=>m.userData.k===k);
-api={vis,explode,focus,has};
+api={vis,explode,focus,has,view};
 $('v-home').onclick=()=>view('home');$('v-front').onclick=()=>view('front');$('v-back').onclick=()=>view('back');$('v-span').onclick=()=>{if(wallMode==='solid')setWalls('glass');view('span');};
 
 const ray=new T.Raycaster(),pv=new T.Vector2();
@@ -455,7 +472,7 @@ if(tw){let q=Math.min(1,(now-tw.s)/750);q=q<.5?2*q*q:1-((-2*q+2)**2)/2;cam.posit
 ctl.update();
 const ph=heatOn?(Math.floor(now/3500)%2?'u':'g'):'';if(ph!==phase){phase=ph;setHeatText();}
 smoke.visible=heatOn;if(heatOn&&!reduce)puff(dt);
-for(const m of meshes){const u=m.userData,mt=m.material;if(sel&&u.k===sel){mt.emissive.copy(ACC);mt.emissiveIntensity=.55;}else if(hov&&u.k===hov){mt.emissive.copy(ACC);mt.emissiveIntensity=.25;}else if(u.heat&&u.heat===ph){mt.emissive.copy(HOT);mt.emissiveIntensity=.95;}else{mt.emissive.copy(BLK);}}
+for(const m of meshes){const u=m.userData,mt=m.material;if(sel&&u.k===sel){mt.emissive.copy(ACC);mt.emissiveIntensity=.55;}else if(hov&&u.k===hov){mt.emissive.copy(ACC);mt.emissiveIntensity=.25;}else if(sel&&RL[sel]&&RL[sel].includes(u.k)){mt.emissive.copy(ACC);mt.emissiveIntensity=.14;}else if(u.heat&&u.heat===ph){mt.emissive.copy(HOT);mt.emissiveIntensity=.95;}else{mt.emissive.copy(BLK);}}
 R.render(scene,cam);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 }
