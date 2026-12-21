@@ -190,7 +190,7 @@ spanv:{n:'Spånvärmen',d:'Underelementet sitter fastklämt under stålplattan o
 katv:{n:'Kåtvärmen',d:'Grillelementet värmer luften i kåtan till 60–90 °C. En givare och grilltermometern mäter, och bimetalltermostaten högt upp bryter om det blir över 130 °C.',k:['grill','skarm','bimetall','max','termometer','ssr','silikon']},
 strom:{n:'Strömmens väg (230 V)',d:'Från uttaget med jordfelsbrytare, via sladden in i styrlådan, genom termostaterna och reläerna och ut i silikonkabeln till elementen.',k:['uttag','matning','dosa','ugnstermostat','bimetall','ssr','silikon','kanal','grill','under']},
 styr:{n:'Styrningen',d:'ESP32 läser givarna och slår av och på reläerna. Allt här går på 5 V eller lägre, utom reläernas strömsida.',k:['natdel','esp32','max','driv','ssr','dosa','kanal']},
-skydd:{n:'Säkerhet',d:'Det som skyddar även om mjukvaran krånglar eller ett relä fastnar i påslaget läge.',k:['uttag','bimetall','ugnstermostat','plat','termometer','brand']}};
+skydd:{n:'Säkerhet',d:'Det som skyddar även om mjukvaran krånglar eller ett relä fastnar i påslaget läge.',k:['uttag','bimetall','ugnstermostat','plat','termometer']}};
 const RL={};[['under','platta'],['under','stativ'],['under','ugnstermostat'],['under','ssr'],['under','silikon'],['platta','lada'],['platta','ugnstermostat'],['platta','max'],['lada','span'],['span','skarm'],['grill','ssr'],['grill','silikon'],['grill','bimetall'],['grill','skarm'],['bimetall','dosa'],['bimetall','silikon'],['ugnstermostat','dosa'],['ssr','driv'],['ssr','dosa'],['driv','esp32'],['esp32','natdel'],['esp32','max'],['max','kanal'],['natdel','dosa'],['dosa','matning'],['matning','uttag'],['silikon','kanal'],['termometer','galler'],['intag','lada'],['intag','ventil'],['galler','dropp'],['hang','galler'],['dropp','grill'],['panel','lister'],['panel','beslag'],['panel','plat'],['sockel','panel']].forEach(([a,b])=>{(RL[a]=RL[a]||[]).push(b);(RL[b]=RL[b]||[]).push(a);});
 const P={
 panel:{c:'k',n:'Väggar av stående spontad panel',w:'Kåtans väggar av stående spontad panel av gran på reglar, som på förebilden. Sponten gör att det inte blir glipor när träet krymper av värmen. Gran kådar mindre än furu, vilket är bra på insidan där det blir 90 °C. Aldrig tryckimpregnerat.',p:[0,0,'eget virke'],l:[]},
@@ -210,7 +210,7 @@ lada:{c:'s',n:'Utdragslåda ca 30 × 35 cm',w:'Spånet ligger här, så att ni k
 skarm:{c:'s',n:'Plåtskärm',w:'Står mellan spånsidan och grillelementet, så att elementets [strålvärme|Strålningsvärme] inte tänder spånet.',p:[100,250],l:[['bh','stålplåt']]},
 stativ:{c:'s',n:'Plåtbyglar, stativ och fästen',w:'[Plåtbyglar|Plåtbygel] klämmer underelementet mot plattans undersida och håller givarna mot ovansidan. Vinkeljärn bär plattan och grillelementet, ur vägen för dropp och aska.',p:[50,150],l:[['bh','vinkeljärn'],['bt','plattjärn']]},
 span:{c:'s',n:'Spån',w:'Al, bok, äpple eller ek. Torrt spån, inte barrträ.',p:[50,100],l:[['bt','rökspån'],['co','rökspån'],['btn','røykflis'],['con','røykflis']]},
-grill:{c:'e',n:'Grillelement, en slinga (från ugnen)',w:'Värmer kåtan till 60–90 °C. Övervärme/grill i er Siemens är ca 2 800 W enligt reservdelslistor, troligen två slingor. Koppla bara in den större (ca 1 800 W, ca 8 [A]) och isolera den tredje anslutningen. Mät först: effekt i [W] = 230 × 230 ÷ resistansen.',p:[0,0],l:[['bt','multimeter']]},
+grill:{c:'e',n:'Grillelement, en slinga (från ugnen)',w:'Värmer kåtan till 60–90 °C. Övervärme/grill i er Siemens är ca 2 800 W enligt reservdelslistor, troligen två slingor. Koppla bara in den större (ca 1 800 W, ca 8 [A]) och isolera den tredje anslutningen. Mät först: effekt i [W] = 230 × 230 ÷ resistansen.',p:[0,0],l:[]},
 under:{c:'e',n:'Underelement, ca 1 500 W (från ugnen)',w:'Värmer stålplattan till ca 300 °C, så att spånet pyr jämnt. Det kläms fast med [plåtbyglar|Plåtbygel] mot plattans undersida, precis som det satt mot ugnsbotten. Får aldrig vara på samtidigt som grillelementet, eftersom de tillsammans drar mer än 10 [A].',p:[0,0],l:[]},
 uttag:{c:'el',n:'Uttag med JFB och förlängningssladd (finns redan)',w:'Ert befintliga utomhusuttag med [JFB] och förlängningssladd för utomhusbruk räcker. Sladden ska vara minst 1,5 [mm²] ([3G1,5]), helt utrullad, och skarven ska inte ligga på marken.',p:[0,0],l:[['co','skarvbox'],['bt','skarvbox'],['con','skjøteboks']]},
 matning:{c:'el',n:'Matningskabel 3G1,5 med stickpropp',w:'Kort [gummikabel|Gummikabel] med [stickpropp|Stickpropp] från styrlådan till förlängningssladden. Bågen under lådan är en [droppslinga|Droppslinga]. Ni stänger av genom att dra ur kontakten.',len:'ca 1,5 m.',p:[100,200],l:[['bh','gummikabel 3G1,5'],['bh','stickpropp gummi'],['co','gummikabel'],['con','gummikabel']]},
@@ -225,8 +225,6 @@ kanal:{c:'el',n:'Kabelkanaler och genomföringar',w:'Två kanaler på bakväggen
 bimetall:{c:'sa',n:'Bimetalltermostat 130 °C, manuell återställning',w:'En [bimetalltermostat|Bimetall] högt upp på bakväggen bryter [L] till båda elementen om kåtan blir över ca 130 °C, även om ett [SSR] har fastnat eller ESP32 har hängt sig. Välj [manuell återställning|Manuell återställning], minst 16 [A], och värmetåliga hylsor för [flatstiften|Flatstift].',len:'Silikonkabel ca 1,5 m, ingår i silikonkabeln.',p:[50,120],l:[['am','KSD301 130 manual reset'],['am','flatstiftshylsa oisolerad 6,3']]},
 ugnstermostat:{c:'sa',n:'Ugnstermostat med kapillärrör, 50–300 °C',w:'Skyddar spånplattan om SSR:en till underelementet fastnar. Termostaten sitter i styrlådan med ratten på max. Dess [kapillärrör|Kapillärrör] går till plattan, där [känselkroppen|Känselkropp] kläms fast ovanpå vid kanten, bort från elementets [strålning|Strålningsvärme].',len:'Kapillärrör minst 1,5 m.',p:[150,350],l:[['am','ugnstermostat kapillär 50-300'],['am','EGO termostat kapillär']]},
 termometer:{c:'sa',n:'Trådlös grilltermometer',w:'Köttsonden sitter i maten, och sändaren hänger utanpå luckan. Mottagaren tar ni med in. Fungerar också som kontroll av ESP32-givarna.',len:'Sond minst 1 m, gärna 1,5 m.',p:[300,600],l:[['co','grilltermometer trådlös'],['kj','grilltermometer'],['bt','grilltermometer'],['con','grilltermometer']]},
-brand:{c:'sa',n:'Brandsläckare',w:'Trähus med 1 800 [W] inuti. Pulversläckare på minst 2 kg i närheten.',p:[200,500],l:[['bt','brandsläckare'],['co','brandsläckare'],['btn','brannslukker']]},
-multimeter:{c:'o',n:'Multimeter',w:'För att mäta elementens resistans och kontrollera kopplingar.',p:[200,400],o:1,l:[['bt','multimeter'],['co','multimeter'],['con','multimeter']]},
 labyrint:{c:'o',n:'Labyrint för kallrök (senare)',w:'Ligger i utdragslådan och pyr rökmjöl i många timmar utan el.',p:[300,600],o:1,l:[['am','kallrök labyrint'],['co','rökgenerator']]}
 };
 const KS={s230:['230 V till elementen och bimetallen','#d4553a'],sut:['230 V från uttaget','#e0611c'],giv:['Givarkabel, låg spänning','#7f6fdc'],kap:['Kapillärrör, ingen ström','#8aa6bf'],son:['Grilltermometerns sond','#2f9e8f']};
@@ -489,7 +487,6 @@ box(5,3.5,.3,0x3c7a3c,'driv',-10,BY-6,-41);[-11.4,-8.6].forEach(x=>box(.8,1,.6,0
 box(3.4,5,3.4,0x1b1b1b,'matning',22,62,-54);
 box(4.4,6,4.4,0xe0611c,'uttag',22,56.2,-54);
 box(6,62,6,0x6e5236,'uttag',100,31,-116);box(9,11,5,0x8e9296,'uttag',100,46,-111.6,{edge:1});
-cyl(6,42,0xc22d23,'brand',78,21,46,{m:{roughness:.35,metalness:.2}});cyl(1.6,5,0x222222,'brand',78,44.5,46);
 
 box(6,8,2.4,0xf4f4f4,'termometer',22,B+80,39.6,{edge:1});
 
@@ -535,7 +532,7 @@ let tw=null;
 function go(p,t){if(reduce){cam.position.copy(p);ctl.target.copy(t);return;}tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:p,t1:t,s:performance.now()};}
 function vp(n){const t=new T.Vector3(...VIEWS[n][1]),p=new T.Vector3(...VIEWS[n][0]);return [p.sub(t).multiplyScalar(Math.max(1,1.25/cam.aspect)).add(t),t];}
 function view(n){const v=vp(n);go(v[0],v[1]);}
-const OUT=['panel','beslag','sockel','dosa','natdel','esp32','ssr','driv','kanal','matning','uttag','brand','ventil','intag','termometer','lada'];
+const OUT=['panel','beslag','sockel','dosa','natdel','esp32','ssr','driv','kanal','matning','uttag','ventil','intag','termometer','lada'];
 function focus(k){const ks=[].concat(k),bb=new T.Box3();meshes.forEach(m=>{if(ks.includes(m.userData.k)&&m.visible)bb.expandByObject(m);});if(bb.isEmpty())return;
 if(wallMode==='solid'&&ks.some(x=>!OUT.includes(x)))setWalls('glass');
 const c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()).length(),dir=c.z<-38?new T.Vector3(.45,.3,-1).normalize():cam.position.clone().sub(ctl.target).normalize();go(c.clone().add(dir.multiplyScalar(Math.max(60,sz*(ks.length>1?1.25:1.9)))),c);}
