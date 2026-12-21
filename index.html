@@ -350,7 +350,7 @@ const has=api?api.has(k):true;
 if(p.cab){el.innerHTML='<p class="cat">Kabel · '+KS[p.s][0]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p><dl><dt>Från</dt><dd>'+mk(p.fr)+'</dd><dt>Till</dt><dd>'+mk(p.to)+'</dd><dt>Längd</dt><dd>'+p.len+'</dd><dt>Ledare</dt><dd>'+mk(p.led)+'</dd></dl>'+rel(k)+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';return;}
 el.innerHTML='<p class="cat">'+C[p.c]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p>'+rel(k)+'<dl>'+(NOP.includes(p.c)?'':'<dt>Pris</dt><dd>'+pt(p.p)+(p.o?' (valfritt, ingår inte i summan)':'')+'</dd>')+(p.len?'<dt>Längd</dt><dd>'+p.len+'</dd>':'')+'</dl>'+(p.l.length?'<p class="lks">'+p.l.map(x=>'<a href="'+S[x[0]][1]+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">'+S[x[0]][0]+': '+esc(x[1])+' ↗</a>').join('')+'</p>':'')+(has?'':'<p class="mut">Den här delen syns inte i modellen.</p>')+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';}
 
-function choose(k,fly){sel=P[k]?k:'';info(sel);setSheet(sel?(sheet==='big'?'big':'open'):'mini');if(sel&&P[sel].cab&&!layCab)setLay(true,layEl);if(sel&&ELX.includes(sel)&&!layEl)setLay(layCab,true);document.querySelectorAll('#sch [data-rk]').forEach(n=>n.classList.toggle('on',n.dataset.rk===sel));document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===sel));if(fly&&sel&&api)api.focus(sel);}
+function choose(k,fly){sel=P[k]?k:'';info(sel);setSheet(sel?(sheet==='big'?'big':'open'):'mini');if(sel&&P[sel].cab&&!layCab)setLay(true,layEl);if(sel&&ELX.includes(sel)&&!layEl)setLay(layCab,true);document.querySelectorAll('#sch [data-rk]').forEach(n=>n.classList.toggle('on',n.dataset.rk===sel));document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===sel));if(api)api.vis();if(fly&&sel&&api)api.focus(sel);}
 
 document.addEventListener('click',e=>{const g=e.target.closest('.gl');if(g){const x=$('glx');if(x){x.hidden=false;x.innerHTML='<b>'+esc(g.dataset.g)+':</b> '+esc(G[g.dataset.g]);}return;}
 if(e.target.closest('#clr')){choose('',false);return;}
@@ -564,11 +564,13 @@ puff(0);
 
 function vis(){for(const m of meshes){const u=m.userData,mt=m.material;let op=u.glass,show=true;
 if(u.wall){if(wallMode==='hide')show=false;else if(wallMode==='glass')op=Math.min(op,.13);}
-if(u.cabx)show=cabMode;
+if(u.cabx)show=cabMode||u.k===sel;
 if((!layCab&&(P[u.k].cab||u.k==='kanal'))||(!layEl&&ELX.includes(u.k)))show=false;
 if(cabMode){if(P[u.k].cab)op=1;else if(u.k==='kanal')op=Math.min(op,.15);else if(CEND.includes(u.k))op=Math.min(op,.5);else op=Math.min(op,.06);}
 else if(flt&&!F[flt].k.includes(u.k))op=Math.min(op,.07);
-m.visible=show;mt.transparent=op<1;mt.opacity=op;mt.depthWrite=op>=1;m.castShadow=op>=1;mt.needsUpdate=true;u.pick=show&&op>=.25&&!u.np;}}
+const op0=op;
+if(sel&&!cabMode){if(u.k===sel)op=u.glass;else op=Math.min(op,(RL[sel]||[]).includes(u.k)?.4:.12);}
+m.visible=show;mt.transparent=op<1;mt.opacity=op;mt.depthWrite=op>=1;m.castShadow=op>=1;mt.needsUpdate=true;u.pick=show&&op0>=.25&&!u.np&&!(u.cabx&&!cabMode);}}
 vis();
 function explode(t){for(const n in EX)grp[n].position.set(EX[n][0]*t,EX[n][1]*t,EX[n][2]*t);}
 
@@ -607,7 +609,7 @@ ctl.update();
 const ph=heatOn?(Math.floor(now/3500)%2?'u':'g'):'';if(ph!==phase){phase=ph;setHeatText();}
 if(cabMode)placeTags();
 smoke.visible=heatOn&&!cabMode;if(heatOn&&!reduce)puff(dt);
-for(const m of meshes){const u=m.userData,mt=m.material;if(sel&&u.k===sel){mt.emissive.copy(ACC);mt.emissiveIntensity=.55;}else if(hov&&u.k===hov){mt.emissive.copy(ACC);mt.emissiveIntensity=.25;}else if(sel&&RL[sel]&&RL[sel].includes(u.k)){mt.emissive.copy(ACC);mt.emissiveIntensity=.14;}else if(u.heat&&u.heat===ph){mt.emissive.copy(HOT);mt.emissiveIntensity=.95;}else if(u.cabx){mt.emissive.copy(mt.color);mt.emissiveIntensity=.35;}else{mt.emissive.copy(BLK);}}
+for(const m of meshes){const u=m.userData,mt=m.material;if(sel&&u.k===sel){mt.emissive.copy(ACC);mt.emissiveIntensity=reduce?.6:.6+.35*Math.sin(now/220);}else if(hov&&u.k===hov){mt.emissive.copy(ACC);mt.emissiveIntensity=.25;}else if(sel&&RL[sel]&&RL[sel].includes(u.k)){mt.emissive.copy(ACC);mt.emissiveIntensity=.14;}else if(u.heat&&u.heat===ph){mt.emissive.copy(HOT);mt.emissiveIntensity=.95;}else if(u.cabx){mt.emissive.copy(mt.color);mt.emissiveIntensity=.35;}else{mt.emissive.copy(BLK);}}
 R.render(scene,cam);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 }
