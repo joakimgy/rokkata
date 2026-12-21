@@ -90,7 +90,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <body>
 <header class="band">
 <div><h1>Rökkåtan i 3D</h1><p>Version 1: grillelementet (en slinga) och underelementet fastklämt mot stålplattan, styrt från mobilen. Dra för att snurra, nyp eller scrolla för att zooma, klicka på en del.</p></div>
-<div class="tot"><b id="sum">–</b><span>totalt, utom valfria delar</span></div>
+<div class="tot"><b id="sum">–</b><span>el, styrning och säkerhet, utom valfria delar</span></div>
 </header>
 <div id="wrap">
 <div id="stage"><canvas id="cv" aria-label="3D-modell av rökkåtan. Dra för att snurra och klicka på delar."></canvas><div id="load">Laddar 3D-modellen …</div><div id="tip" hidden></div><div id="hint">Dra: snurra · Högerklick eller två fingrar: flytta · Scrolla eller nyp: zooma</div><div id="tags" hidden></div><div id="leg" hidden></div></div>
@@ -253,7 +253,8 @@ const mk=t=>t.replace(RX,(m,d,k)=>{k=k||d;return G[k]?'<button type="button" cla
 let cabMode=false,sel='',hov='',flt='',wallMode='glass',heatOn=true,api=null;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let a=0,b=0;Object.values(P).forEach(p=>{if(!p.o){a+=p.p[0];b+=p.p[1];}});
+const NOP=['k','s'];
+let a=0,b=0;Object.values(P).forEach(p=>{if(!p.o&&!NOP.includes(p.c)){a+=p.p[0];b+=p.p[1];}});
 $('sum').textContent=f(a)+'–'+f(b)+' kr';
 
 $('flt').innerHTML='<button type="button" class="chip" data-f="" aria-pressed="true">Allt</button>'+Object.keys(F).map(g=>'<button type="button" class="chip" data-f="'+g+'" aria-pressed="false">'+F[g].n+'</button>').join('');
@@ -261,7 +262,7 @@ function setCab(on,quiet){cabMode=on;$('cabbtn').setAttribute('aria-pressed',on)
 function setFlt(id){flt=F[id]?id:'';if(flt&&cabMode)setCab(false,1);syncFlt();if(api){api.vis();if(flt)api.focus(F[flt].k);else api.view('home');}}
 function syncFlt(){document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===flt));const d=$('fltd');d.hidden=!flt;d.textContent=flt?F[flt].d:'';document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('dim',!!flt&&!F[flt].k.includes(c.dataset.k)));}
 function rel(k){const gs=Object.keys(F).filter(g=>F[g].k.includes(k)),rs=RL[k]||[];return (rs.length?'<p class="lbl">Hör ihop med</p><div class="chips rel">'+rs.map(r=>'<button type="button" class="chip" data-rk="'+r+'">'+P[r].n+'</button>').join('')+'</div>':'')+(gs.length?'<p class="lbl">Visa allt som hör till</p><div class="chips rel">'+gs.map(g=>'<button type="button" class="chip" data-f="'+g+'">'+F[g].n+'</button>').join('')+'</div>':'');}
-$('list').innerHTML=Object.keys(C).map(c=>{const ks=Object.keys(P).filter(k=>P[k].c===c);let s=0,t=0;ks.forEach(k=>{if(!P[k].o){s+=P[k].p[0];t+=P[k].p[1];}});return '<div class="grp">'+C[c]+(c!=='o'?'<span>'+f(s)+'–'+f(t)+' kr</span>':'<span>ingår inte i summan</span>')+'</div><div class="chips">'+ks.map(k=>'<button type="button" class="chip" data-k="'+k+'">'+P[k].n+'<small>'+pt(P[k].p)+'</small></button>').join('')+'</div>';}).join('');
+$('list').innerHTML=Object.keys(C).map(c=>{const ks=Object.keys(P).filter(k=>P[k].c===c);let s=0,t=0;ks.forEach(k=>{if(!P[k].o){s+=P[k].p[0];t+=P[k].p[1];}});return '<div class="grp">'+C[c]+(NOP.includes(c)?'<span>ingen prisuppgift, ni bygger själva</span>':c!=='o'?'<span>'+f(s)+'–'+f(t)+' kr</span>':'<span>ingår inte i summan</span>')+'</div><div class="chips">'+ks.map(k=>'<button type="button" class="chip" data-k="'+k+'">'+P[k].n+(NOP.includes(c)?'':'<small>'+pt(P[k].p)+'</small>')+'</button>').join('')+'</div>';}).join('');
 $('list').innerHTML+='<div class="grp">Kablarna<span>priset ingår i delarna ovan</span></div><div class="chips">'+Object.keys(CAB).map(k=>'<button type="button" class="chip" data-k="'+k+'"><span class="lg"><i style="background:'+KS[CAB[k].s][1]+'"></i>'+CAB[k].n+'</span></button>').join('')+'</div>';
 const lgHtml=Object.keys(KS).map(x=>'<span class="lg"><i style="background:'+KS[x][1]+'"></i>'+KS[x][0]+'</span>').join('');
 $('leg').innerHTML=lgHtml;
@@ -312,7 +313,7 @@ function info(k){const el=$('info'),p=P[k];
 if(!p){el.innerHTML=$('intro').innerHTML;setHeatText();return;}
 const has=api?api.has(k):true;
 if(p.cab){el.innerHTML='<p class="cat">Kabel · '+KS[p.s][0]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p><dl><dt>Från</dt><dd>'+mk(p.fr)+'</dd><dt>Till</dt><dd>'+mk(p.to)+'</dd><dt>Längd</dt><dd>'+p.len+'</dd><dt>Ledare</dt><dd>'+mk(p.led)+'</dd></dl>'+rel(k)+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';return;}
-el.innerHTML='<p class="cat">'+C[p.c]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p>'+rel(k)+'<dl><dt>Pris</dt><dd>'+pt(p.p)+(p.o?' (valfritt, ingår inte i summan)':'')+'</dd>'+(p.len?'<dt>Längd</dt><dd>'+p.len+'</dd>':'')+'</dl>'+(p.l.length?'<p class="lks">'+p.l.map(x=>'<a href="'+S[x[0]][1]+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">'+S[x[0]][0]+': '+esc(x[1])+' ↗</a>').join('')+'</p>':'')+(has?'':'<p class="mut">Den här delen syns inte i modellen.</p>')+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';}
+el.innerHTML='<p class="cat">'+C[p.c]+'</p><h2>'+p.n+'</h2><p>'+mk(p.w)+'</p><p id="glx" hidden></p>'+rel(k)+'<dl>'+(NOP.includes(p.c)?'':'<dt>Pris</dt><dd>'+pt(p.p)+(p.o?' (valfritt, ingår inte i summan)':'')+'</dd>')+(p.len?'<dt>Längd</dt><dd>'+p.len+'</dd>':'')+'</dl>'+(p.l.length?'<p class="lks">'+p.l.map(x=>'<a href="'+S[x[0]][1]+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">'+S[x[0]][0]+': '+esc(x[1])+' ↗</a>').join('')+'</p>':'')+(has?'':'<p class="mut">Den här delen syns inte i modellen.</p>')+'<button type="button" class="ghost" id="clr">Tillbaka till översikten</button>';}
 
 function choose(k,fly){sel=P[k]?k:'';info(sel);document.querySelectorAll('#sch [data-rk]').forEach(n=>n.classList.toggle('on',n.dataset.rk===sel));document.querySelectorAll('#list .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===sel));if(fly&&sel&&api)api.focus(sel);}
 
