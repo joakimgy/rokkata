@@ -109,6 +109,8 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 @media(min-width:980px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 #sky,#gnd,#acc,#ink{position:absolute;width:0;height:0;overflow:hidden}#sky{color:var(--sky)}#gnd{color:var(--gnd)}#acc{color:var(--acc)}#ink{color:var(--ink)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+#test h3{font-size:17px;margin:0 0 6px}.tsum{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 4px}.tsum b{font-size:20px;display:block}.tsum span{color:var(--mut);font-size:14px}
+#test td a{color:var(--acc)}#test td .chip{min-height:36px;font-size:13px;padding:4px 12px;text-align:start}.tok{margin:0 0 12px;padding-inline-start:1.4em}.tok li{margin:6px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -141,6 +143,16 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <p>Tryck på en del för att se den i modellen. Listan är sorterad efter sort, som en inköpslista.</p>
 <div id="list"></div>
 </section>
+<section class="band" id="test">
+<h2>Testa inomhus först (12 V)</h2>
+<p>Bygg styrningen på bordet innan något kopplas till 230 V. Ett motstånd på kylflänsen spelar grillelementet och en lysdiod spelar underelementet. ESP32, givarna och programmet är desamma som sedan sitter i kåtan.</p>
+<div id="tsum" class="tsum"></div>
+<div id="tlist"></div>
+<div class="two" style="margin-top:22px">
+<div><h3>Så kopplas testet</h3><div class="scroll"><table class="stack" id="tkop"><thead><tr><th>Från</th><th>Till</th><th>Varför</th></tr></thead><tbody></tbody></table></div></div>
+<div><h3>Testet är godkänt när</h3><ol class="tok" id="tok"></ol><p class="mut">Vänta med alla 230 V-delar tills allt är godkänt och elementen är uppmätta. Låt gärna en elektriker kontrollera kopplingen innan ni slår på första gången.</p></div>
+</div>
+</section>
 <section class="band" id="schema">
 <h2>Kopplingsschema</h2>
 <p>Så går strömmen från uttaget till elementen, och så styr ESP32 dem. Klicka på en ruta eller en kabel för att se var den sitter i modellen.</p>
@@ -160,7 +172,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <li>Underelementet: ca 1 500 W (ca 6,5 A), fastklämt mot stålplattan under spånet.</li>
 <li>Aldrig båda samtidigt: uttaget tål 10 A. ESP32 växlar mellan dem.</li>
 <li>Styrs från mobilen via kåtans eget wifi. Stäng av genom att dra ur kontakten.</li>
-<li>Två skydd som fungerar utan mjukvara: bimetall 130 °C högt upp och ugnstermostat ca 300 °C vid plattan.</li>
+<li>Två skydd som fungerar utan mjukvara: bimetall 120 °C högt upp och ugnstermostat ca 300 °C vid plattan.</li>
 </ul>
 <p class="mut">Effekterna kommer från reservdelslistor för liknande Siemens-ugnar och är inte uppmätta. Mät elementen med en multimeter innan ni kopplar.</p>
 </template>
@@ -194,10 +206,10 @@ const G={
 'Kylfläns':'En aluminiumbit med flänsar som leder bort värme från SSR:et.',
 'ESP32':'En liten billig dator (mikrokontroller) med inbyggt wifi. Programmet i den styr hela röken.',
 'Nätdel':'Gör om 230 V från uttaget till 5 V som ESP32 behöver, ungefär som en mobilladdare.',
-'MAX6675':'Ett litet kretskort som läser termoelementet och gör om signalen till en temperatur som ESP32 förstår.',
+'MAX31855':'Ett litet kretskort som läser termoelementet och gör om signalen till en temperatur som ESP32 förstår.',
 'Typ K':'En vanlig sorts termoelement som tål upp till runt 1 000 °C.',
 'Termoelement':'En temperaturgivare av två olika metalltrådar som är ihopsatta i spetsen och ger en liten spänning som beror på temperaturen.',
-'NPN-transistor':'En liten komponent där ESP32:s svaga signal styr en lite starkare ström till SSR:et.',
+'MOSFET':'En elektronisk strömbrytare för låg spänning. ESP32:s svaga signal öppnar den, och då går en starkare ström till SSR:et.',
 'Lödkort':'Ett kretskort med hål, där komponenter och kablar löds fast.',
 'Kapillärrör':'Ett tunt, vätskefyllt metallrör från termostatens känselkropp till själva brytaren. Får aldrig kapas eller vikas.',
 'Känselkropp':'Den vätskefyllda metallstaven i änden av kapillärröret. Den enda delen av ugnstermostaten som sitter ute i värmen.',
@@ -209,14 +221,14 @@ const G={
 'Galvaniserat':'Förzinkat stål. Zinken avger giftig rök när den blir varm, så det ska inte finnas i kåtan.',
 'Kopplingsdosa':'En låda där elkopplingar görs, skyddad mot väder och beröring.'
 };
-const S={co:['Clas Ohlson SE','https://www.clasohlson.com/se/search?text='],con:['Clas Ohlson NO','https://www.clasohlson.com/no/search?text='],kj:['Kjell SE','https://www.kjell.com/se/sok?q='],kjn:['Kjell NO','https://www.kjell.com/no/sok?q='],bh:['Bauhaus SE','https://www.bauhaus.se/catalogsearch/result/?q='],bt:['Biltema SE','https://www.biltema.se/soksida/?query='],btn:['Biltema NO','https://www.biltema.no/sokeside/?query='],ek:['Electrokit','https://www.electrokit.com/search.php?keyword='],am:['Amazon.se','https://www.amazon.se/s?k=']};
+const S={mo:['Mouser NO','https://no.mouser.com/c/?q='],rs:['RS SE','https://se.rs-online.com/web/c/?searchTerm='],co:['Clas Ohlson SE','https://www.clasohlson.com/se/search?text='],con:['Clas Ohlson NO','https://www.clasohlson.com/no/search?text='],kj:['Kjell SE','https://www.kjell.com/se/sok?q='],kjn:['Kjell NO','https://www.kjell.com/no/sok?q='],bh:['Bauhaus SE','https://www.bauhaus.se/catalogsearch/result/?q='],bt:['Biltema SE','https://www.biltema.se/soksida/?query='],btn:['Biltema NO','https://www.biltema.no/sokeside/?query='],ek:['Electrokit','https://www.electrokit.com/search.php?keyword='],am:['Amazon.se','https://www.amazon.se/s?k=']};
 const C={k:'Kåtan',s:'Spåndelen',e:'Element',el:'El och styrning',sa:'Säkerhet och mätning',o:'Valfritt'};
 const F={
 stomme:{n:'Stommen och utsidan',d:'Det som bär kåtan och skyddar den mot väder och värme.',k:['sockel','panel','lister','beslag','skruv','farg','plat','ventil']},
 mat:{n:'Maten',d:'Där maten ligger och hänger, och det som fångar fett och droppar.',k:['galler','hang','dropp','termometer']},
 luft:{n:'Luft och rök',d:'Luften kommer in genom intagen nedtill, tar med sig röken från spånet förbi maten och går ut genom spjället i taket.',k:['intag','lada','span','skarm','ventil']},
 spanv:{n:'Spånvärmen',d:'Underelementet sitter fastklämt under stålplattan och värmer den så att spånet i lådan pyr. En givare mäter plattan, och ugnstermostaten bryter strömmen om plattan blir över ca 300 °C.',k:['under','platta','stativ','lada','span','ugnstermostat','max','ssr','silikon']},
-katv:{n:'Kåtvärmen',d:'Grillelementet värmer luften i kåtan till 60–90 °C. En givare och grilltermometern mäter, och bimetalltermostaten högt upp bryter om det blir över 130 °C.',k:['grill','skarm','bimetall','max','termometer','ssr','silikon']},
+katv:{n:'Kåtvärmen',d:'Grillelementet värmer luften i kåtan till 60–90 °C. En givare och grilltermometern mäter, och bimetalltermostaten högt upp bryter om det blir över 120 °C.',k:['grill','skarm','bimetall','max','termometer','ssr','silikon']},
 strom:{n:'Strömmens väg (230 V)',d:'Från uttaget med jordfelsbrytare, via sladden in i styrlådan, genom termostaterna och reläerna och ut i silikonkabeln till elementen.',k:['uttag','matning','dosa','ugnstermostat','bimetall','ssr','silikon','kanal','grill','under']},
 styr:{n:'Styrningen',d:'ESP32 läser givarna och slår av och på reläerna. Allt här går på 5 V eller lägre, utom reläernas strömsida.',k:['natdel','esp32','max','driv','ssr','dosa','kanal']},
 skydd:{n:'Säkerhet',d:'Det som skyddar även om mjukvaran krånglar eller ett relä fastnar i påslaget läge.',k:['uttag','bimetall','ugnstermostat','plat','termometer']}};
@@ -244,15 +256,15 @@ under:{c:'e',n:'Underelement, ca 1 500 W (från ugnen)',w:'Värmer stålplattan 
 uttag:{c:'el',n:'Uttag med JFB och förlängningssladd (finns redan)',w:'Ert befintliga utomhusuttag med [JFB] och förlängningssladd för utomhusbruk räcker. Sladden ska vara minst 1,5 [mm²] ([3G1,5]), helt utrullad, och skarven ska inte ligga på marken.',p:[0,0],l:[['co','skarvbox'],['bt','skarvbox'],['con','skjøteboks']]},
 matning:{c:'el',n:'Matningskabel 3G1,5 med stickpropp',w:'Kort [gummikabel|Gummikabel] med [stickpropp|Stickpropp] från styrlådan till förlängningssladden. Bågen under lådan är en [droppslinga|Droppslinga]. Ni stänger av genom att dra ur kontakten.',len:'ca 1,5 m.',p:[100,200],l:[['bh','gummikabel 3G1,5'],['bh','stickpropp gummi'],['co','gummikabel'],['con','gummikabel']]},
 dosa:{c:'el',n:'Kopplingsdosa IP65, förskruvningar och WAGO',w:'En [kopplingsdosa|Kopplingsdosa] i plast, så att wifi går igenom, med skyddsklass [IP65]. Den sitter med 2–3 cm luftspalt från bakväggen. Inuti delar [WAGO]-klämmorna upp [L], [N] och [PE]. Alla [förskruvningar|Förskruvning] sitter i botten.',p:[150,350],l:[['bh','kopplingsdosa IP65'],['bh','kabelförskruvning'],['co','wago'],['con','koblingsboks']]},
-natdel:{c:'el',n:'5 V-nätdel med säkring',w:'En [nätdel|Nätdel] som driver [ESP32] med [5 V] direkt från [230 V] i lådan. Den kopplas före bimetalltermostaten, så att ESP32 kan larma även när termostaten har slagit av elementen.',p:[100,200],l:[['ek','HLK-PM05'],['am','HLK-PM05']]},
-esp32:{c:'el',n:'ESP32 med antenn',w:'Hjärnan. [ESP32] läser givarna, reglerar båda elementen, ser till att de aldrig är på samtidigt, och skapar kåtans eget wifi-nät till mobilen. Antennen ovanpå lådan ger längre räckvidd.',p:[120,250],l:[['ek','esp32'],['am','ESP32-WROOM-32U'],['kj','esp32'],['kjn','esp32']]},
-max:{c:'el',n:'MAX6675 med typ K-givare × 2',w:'En givare i kåtan, en bit från väggen, och en fastklämd ovanpå stålplattan vid kanten, där den inte får [strålning|Strålningsvärme] från elementet. Givarna är [termoelement|Termoelement] av [typ K|Typ K]. [MAX6675] gör om signalen så att ESP32 kan läsa den.',len:'2 m kabel per givare. 1 m räcker inte.',p:[200,450],l:[['am','MAX6675 typ K 2m'],['ek','termoelement'],['am','typ K förlängningskabel']]},
-ssr:{c:'el',n:'SSR × 2 med kylfläns',w:'Två [SSR] slår av och på elementen på order från ESP32. Ta 40 [A]-märkta för marginal. [Kylflänsen|Kylfläns] sitter genom lådväggen. Billiga SSR kan fastna i läget på, och därför finns termostaterna.',p:[200,450],l:[['ek','solid state'],['am','SSR-40DA kylfläns']]},
-driv:{c:'el',n:'Drivsteg och lödkort',w:'En [NPN-transistor] per SSR, så att ESP32:s svaga utgång kan styra SSR:en säkert. [Lödkortet|Lödkort] håller ihop kopplingarna.',p:[30,80],l:[['ek','2N2222'],['ek','experimentkort']]},
+natdel:{c:'el',n:'5 V-nätdel med säkring',w:'En [nätdel|Nätdel], Mean Well IRM-05-5, som driver [ESP32] med [5 V] direkt från [230 V] i lådan. Den kopplas före bimetalltermostaten, så att ESP32 kan larma även när termostaten har slagit av elementen. I testet kommer strömmen i stället från en usb-kabel.',p:[70,150],l:[['mo','IRM-05-5']]},
+esp32:{c:'el',n:'ESP32 med antenn inne i lådan',w:'Hjärnan. [ESP32] läser givarna, reglerar båda elementen, ser till att de aldrig är på samtidigt, och skapar kåtans eget wifi-nät till mobilen. Kortet är ESP32-DevKitC-32UE med en platt antenn som klistras på lådans insida. Lådan är av plast, så signalen går igenom och ni slipper ett hål. Används redan i testet.',p:[145,200],l:[['mo','ESP32-DevKitC-32UE'],['mo','FXP830.07.0100C']]},
+max:{c:'el',n:'MAX31855 med typ K-givare × 2',w:'En givare i kåtan, en bit från väggen, och en fastklämd ovanpå stålplattan vid kanten, där den inte får [strålning|Strålningsvärme] från elementet. Givarna är [termoelement|Termoelement] av [typ K|Typ K], och [MAX31855] gör om signalen så att ESP32 kan läsa den. Givarspetsen får inte ha elektrisk kontakt med metall, för då ger kortet fel. Lägg en tunn glimmerskiva mellan spetsen och plattan. Används redan i testet.',len:'2 m kabel per givare. 1 m räcker inte.',p:[700,950],l:[['mo','Adafruit 269'],['mo','SE030']]},
+ssr:{c:'el',n:'SSR × 2 med kylfläns',w:'Två [SSR], Crydom D2425F på 25 [A], slår av och på elementen på order från ESP32. Båda sitter på samma [kylfläns|Kylfläns], Crydom HS172, genom lådväggen. Kylflänsen används redan i testet. Köp dem hos Mouser eller RS, eftersom det finns gott om förfalskade SSR på marknadsplatser. Även bra SSR kan fastna i läget på, och därför finns termostaterna.',p:[1400,1600],l:[['mo','D2425F'],['mo','HS172']]},
+driv:{c:'el',n:'Drivsteg och lödkort',w:'En [MOSFET] (IRLZ44N) per SSR, så att ESP32:s svaga utgång kan styra SSR:en säkert. Motståndet på 10 kΩ håller värmen avslagen medan ESP32 startar. I testet sitter kopplingen på kopplingsdäck, och sedan flyttar ni den till [lödkortet|Lödkort].',p:[145,180],l:[['mo','IRLZ44NPBF'],['mo','Adafruit 571']]},
 silikon:{c:'el',n:'Silikonkabel, porslinsplintar och plintkåpor',w:'[Silikonkabel] tål ca 180 °C, medan vanlig plastkabel mjuknar redan vid ca 70 °C. [Porslinsplintarna|Porslinsplint] sitter vid elementens anslutningar på bakväggen, där det är varmast, under en plåtkåpa som skyddar mot fett och beröring. Sätt [ändhylsor|Ändhylsa] på ledarna.',len:'6 m totalt: 2 m per element och 1,5 m till bimetalltermostaten.',p:[450,900],l:[['bh','silikonkabel'],['am','silikonkabel 3G1,5'],['am','porslinsplint'],['bt','ändhylsor']]},
 kanal:{c:'el',n:'Kabelkanaler och genomföringar',w:'Två kanaler på bakväggen: en för 230 V och en för givarna, eftersom givarnas svaga signal annars kan störas. [Genomföringarna|Genomföring] tätar där kablarna går in i kåtan.',len:'ca 2 m kanal.',p:[100,250],l:[['bh','kabelkanal'],['co','kabelkanal'],['con','kabelkanal']]},
-bimetall:{c:'sa',n:'Bimetalltermostat 130 °C, manuell återställning',w:'En [bimetalltermostat|Bimetall] högt upp på bakväggen bryter [L] till båda elementen om kåtan blir över ca 130 °C, även om ett [SSR] har fastnat eller ESP32 har hängt sig. Välj [manuell återställning|Manuell återställning], minst 16 [A], och värmetåliga hylsor för [flatstiften|Flatstift].',len:'Silikonkabel ca 1,5 m, ingår i silikonkabeln.',p:[50,120],l:[['am','KSD301 130 manual reset'],['am','flatstiftshylsa oisolerad 6,3']]},
-ugnstermostat:{c:'sa',n:'Ugnstermostat med kapillärrör, 50–300 °C',w:'Skyddar spånplattan om SSR:en till underelementet fastnar. Termostaten sitter i styrlådan med ratten på max. Dess [kapillärrör|Kapillärrör] går till plattan, där [känselkroppen|Känselkropp] kläms fast ovanpå vid kanten, bort från elementets [strålning|Strålningsvärme].',len:'Kapillärrör minst 1,5 m.',p:[150,350],l:[['am','ugnstermostat kapillär 50-300'],['am','EGO termostat kapillär']]},
+bimetall:{c:'sa',n:'Bimetalltermostat 120 °C, manuell återställning',w:'En [bimetalltermostat|Bimetall] högt upp på bakväggen bryter [L] till båda elementen om kåtan blir över ca 120 °C, även om ett [SSR] har fastnat eller ESP32 har hängt sig. RS PRO 222-8261 tål 16 [A] och har [manuell återställning|Manuell återställning]. Använd värmetåliga hylsor för [flatstiften|Flatstift].',len:'Silikonkabel ca 1,5 m, ingår i silikonkabeln.',p:[160,220],l:[['rs','222-8261'],['am','flatstiftshylsa oisolerad 6,3']]},
+ugnstermostat:{c:'sa',n:'Ugnstermostat med kapillärrör, 50–300 °C',w:'Skyddar spånplattan om SSR:en till underelementet fastnar. Termostaten sitter i styrlådan med ratten på max. Dess [kapillärrör|Kapillärrör] går till plattan, där [känselkroppen|Känselkropp] kläms fast ovanpå vid kanten, bort från elementets [strålning|Strålningsvärme]. Den ska vara märkt för 250 V och 16 [A] och ha minst 1,5 m kapillärrör. Välj ett känt märke som EGO, gärna från en reservdelsbutik för vitvaror.',len:'Kapillärrör minst 1,5 m. Många har bara 1 m.',p:[150,350],l:[['am','EGO termostat kapillär']]},
 termometer:{c:'sa',n:'Trådlös grilltermometer',w:'Köttsonden sitter i maten, och sändaren hänger utanpå luckan. Mottagaren tar ni med in. Fungerar också som kontroll av ESP32-givarna.',len:'Sond minst 1 m, gärna 1,5 m.',p:[300,600],l:[['co','grilltermometer trådlös'],['kj','grilltermometer'],['bt','grilltermometer'],['con','grilltermometer']]},
 labyrint:{c:'o',n:'Labyrint för kallrök (senare)',w:'Ligger i utdragslådan och pyr rökmjöl i många timmar utan el.',p:[300,600],o:1,l:[['am','kallrök labyrint'],['co','rökgenerator']]}
 };
@@ -260,11 +272,11 @@ const KS={s230:['230 V till elementen och bimetallen','#d4553a'],sut:['230 V fr�
 const CAB={
 k_forl:{s:'sut',t:'Förlängningssladd',n:'Förlängningssladd',fr:'Utomhusuttaget med [JFB]',to:'Stickproppen under styrlådan',len:'Den ni redan har, helt utrullad',led:'[L], [N] och [PE]',buy:'uttag',rel:['uttag','matning'],w:'Er befintliga sladd för utomhusbruk. Skarven mot stickproppen ska hänga fritt, inte ligga på marken.'},
 k_mat:{s:'sut',t:'Matning',n:'Matningskabel från styrlådan',fr:'Förskruvningen längst till höger under styrlådan',to:'Stickproppen',len:'ca 1,5 m',led:'[L], [N] och [PE]',buy:'matning',rel:['matning','dosa','k_forl'],w:'Gummikabel 3G1,5. Den gör en båge nedåt före proppen, en [droppslinga|Droppslinga], så att regnvatten droppar av i stället för att rinna in i lådan.'},
-k_bim:{s:'s230',t:'Till bimetallen',n:'Silikonkabel till bimetalltermostaten',fr:'[WAGO]-klämman för [L] i styrlådan',to:'Bimetalltermostaten högt upp på bakväggen',len:'ca 1,5 m',led:'Två ledare: [L] dit och [L] tillbaka',buy:'silikon',rel:['bimetall','dosa','kanal'],w:'All ström till båda elementen går upp till bimetalltermostaten och tillbaka ner. Blir det över 130 °C högst upp i kåtan bryter den, och allt stannar tills ni trycker in återställningsknappen. Kabeln går i den högra kanalen, den för 230 V.'},
+k_bim:{s:'s230',t:'Till bimetallen',n:'Silikonkabel till bimetalltermostaten',fr:'[WAGO]-klämman för [L] i styrlådan',to:'Bimetalltermostaten högt upp på bakväggen',len:'ca 1,5 m',led:'Två ledare: [L] dit och [L] tillbaka',buy:'silikon',rel:['bimetall','dosa','kanal'],w:'All ström till båda elementen går upp till bimetalltermostaten och tillbaka ner. Blir det över 120 °C högst upp i kåtan bryter den, och allt stannar tills ni trycker in återställningsknappen. Kabeln går i den högra kanalen, den för 230 V.'},
 k_grill:{s:'s230',t:'Till grillelementet',n:'Silikonkabel till grillelementet',fr:'SSR 1 i styrlådan',to:'Grillelementets plintar på bakväggen',len:'ca 2 m',led:'[L], [N] och [PE]',buy:'silikon',rel:['ssr','grill','silikon','kanal'],w:'Går ner i den högra kanalen och in genom den nedre genomföringen. [L] går till ena änden av slingan och [N] till den andra, via porslinsplintarna under plåtkåpan. [PE] skruvas fast i elementets hölje.'},
 k_under:{s:'s230',t:'Till underelementet',n:'Silikonkabel till underelementet',fr:'SSR 2 i styrlådan, efter ugnstermostaten',to:'Underelementets plintar på bakväggen',len:'ca 2 m',led:'[L], [N] och [PE]',buy:'silikon',rel:['ssr','ugnstermostat','under','silikon','kanal'],w:'Samma väg som kabeln till grillelementet, men fortsätter längs bakväggen till spånsidan. Ugnstermostaten i lådan bryter [L] före reläet om plattan blir för varm.'},
-k_givk:{s:'giv',t:'Givare i kåtan',n:'Givarkabel till kåtans givare',fr:'MAX6675 nr 1 i styrlådan',to:'Givaren i kåtan, ca 72 cm upp',len:'2 m',led:'Två trådar, plus och minus. Ingen 230 V.',buy:'max',rel:['max','esp32','kanal'],w:'Går i den vänstra kanalen, skild från 230 V-kablarna så att den svaga signalen inte störs. Genomföringen längre upp är en reserv om ni vill flytta givaren högre.'},
-k_givp:{s:'giv',t:'Givare på plattan',n:'Givarkabel till plattans givare',fr:'MAX6675 nr 2 i styrlådan',to:'Ovanpå stålplattan, vid kanten bredvid lådan',len:'2 m',led:'Två trådar, plus och minus. Ingen 230 V.',buy:'max',rel:['max','platta','esp32','kanal'],w:'Ner i den vänstra kanalen och in genom den nedre genomföringen. Givaren kläms fast under en [plåtbygel|Plåtbygel] ovanpå plattan.'},
+k_givk:{s:'giv',t:'Givare i kåtan',n:'Givarkabel till kåtans givare',fr:'MAX31855 nr 1 i styrlådan',to:'Givaren i kåtan, ca 72 cm upp',len:'2 m',led:'Två trådar, plus och minus. Ingen 230 V.',buy:'max',rel:['max','esp32','kanal'],w:'Går i den vänstra kanalen, skild från 230 V-kablarna så att den svaga signalen inte störs. Genomföringen längre upp är en reserv om ni vill flytta givaren högre.'},
+k_givp:{s:'giv',t:'Givare på plattan',n:'Givarkabel till plattans givare',fr:'MAX31855 nr 2 i styrlådan',to:'Ovanpå stålplattan, vid kanten bredvid lådan',len:'2 m',led:'Två trådar, plus och minus. Ingen 230 V.',buy:'max',rel:['max','platta','esp32','kanal'],w:'Ner i den vänstra kanalen och in genom den nedre genomföringen. Givaren kläms fast under en [plåtbygel|Plåtbygel] ovanpå plattan.'},
 k_kap:{s:'kap',t:'Kapillärrör',n:'Ugnstermostatens kapillärrör',fr:'Ugnstermostaten i styrlådan',to:'[Känselkroppen|Känselkropp] ovanpå stålplattan',len:'Minst 1,5 m. Går inte att skarva.',led:'Ingen el. Ett tunt metallrör fyllt med vätska.',buy:'ugnstermostat',rel:['ugnstermostat','platta','kanal'],w:'Vätskan i känselkroppen utvidgas när plattan blir varm och trycker på brytaren i lådan. Går i den vänstra kanalen. Böj röret i mjuka bågar och klipp det aldrig.'},
 k_sond:{s:'son',t:'Sond',n:'Grilltermometerns sond',fr:'Sändaren utanpå luckan',to:'Maten på gallret',len:'Minst 1 m',led:'En egen apparat, inte kopplad till ESP32',buy:'termometer',rel:['termometer','galler'],w:'Sondkabeln går i springan vid luckan. Den tål värmen, men kläm den inte hårt.'}};
 for(const k in CAB){P[k]=Object.assign({c:'cab',p:[0,0],l:[],cab:1},CAB[k]);CAB[k].rel.forEach(r=>{(RL[k]=RL[k]||[]).push(r);(RL[r]=RL[r]||[]).push(k);});}
@@ -324,7 +336,7 @@ return '<svg viewBox="0 0 1000 525" role="img" aria-label="Kopplingsschema för 
 +nd('uttag',10,105,105,50,'Uttag med JFB','utomhus')
 +nd('matning',160,105,90,50,'Stickpropp','under lådan')
 +nd('dosa',295,90,95,80,'WAGO','L · N · PE')
-+nd('bimetall',435,105,125,50,'Bimetall 130 °C','högt upp i kåtan')
++nd('bimetall',435,105,125,50,'Bimetall 120 °C','högt upp i kåtan')
 +nd('ssr',745,35,95,50,'SSR 1','relä')
 +nd('grill',870,35,122,50,'Grillelement','ca 1 800 W')
 +nd('ugnstermostat',600,175,120,50,'Ugnstermostat','bryter vid 300 °C')
@@ -335,11 +347,51 @@ return '<svg viewBox="0 0 1000 525" role="img" aria-label="Kopplingsschema för 
 +nd('natdel',295,365,95,50,'Nätdel','230 V → 5 V')
 +nd('esp32',440,365,120,50,'ESP32','wifi till mobilen')
 +nd('driv',600,365,120,50,'Drivsteg','förstärker signalen')
-+nd('max',440,455,120,50,'MAX6675 × 2','läser givarna')
++nd('max',440,455,120,50,'MAX31855 × 2','läser givarna')
 +nd('max',600,440,150,34,'Givare i kåtan')
 +nd('max',600,482,150,34,'Givare på plattan')
 +'</svg>';})();
 $('lent').tBodies[0].innerHTML=L.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
+const MO='https://no.mouser.com/ProductDetail/',MQ='https://no.mouser.com/c/?q=',KJ='https://www.kjell.com/no/sok?q=';
+/* namn, antal, pris i NOK för alla, uppskattat, länk, del i kåtan */
+const TB=[['Flyttar med till kåtan','Mouser Norge',[
+['ESP32-DevKitC-32UE','1',95.55,0,MO+'356-ESP32-DEVKTC32UE','esp32'],
+['Antenn Taoglas FXP830','1',48.96,0,MO+'960-FXP830070100C','esp32'],
+['Givarkort MAX31855 (Adafruit 269)','2',400,1,MO+'485-269','max'],
+['Typ K-givare, 2 m (Pico SE030)','2',420,1,MQ+'SE030','max','Klipp av kontakten, trådarna skruvas fast på kortet.'],
+['Kylfläns Crydom HS172','1',296.44,0,MO+'558-HS172','ssr'],
+['MOSFET IRLZ44N','2',34.44,0,MO+'942-IRLZ44NPBF','driv'],
+['Motstånd 10 kΩ','10',3.44,0,MO+'603-CFR-25JB-52-10K','driv'],
+['Motstånd 220 Ω','10',3.44,0,MO+'603-CFR-25JB-52-220R','driv']]],
+['Bara för testet','Mouser Norge',[
+['Effektmotstånd 10 Ω 25 W (Arcol HS25)','1',53.58,0,MO+'284-HS25-10F'],
+['Kopplingsdäck (Adafruit 239)','2',113.62,0,MO+'485-239'],
+['Kopplingskablar (Seeed)','1',47.77,0,MO+'713-110990029'],
+['DC-jack till skruvplint (Adafruit 368)','1',19.15,0,MO+'485-368'],
+['Röd lysdiod, 5 mm','1',5,1,MQ+encodeURIComponent('LED 5mm red')],
+['12 V-adapter, minst 1,5 A, kontakt 5,5/2,1 mm','1',0,0,'']]],
+['Verktyg och förbrukning','Kjell Norge, om ni inte redan har det',[
+['Kylpasta','1',99.9,0,KJ+'kjølepasta'],
+['Lödkolv och lödtenn','1',null,0,KJ+'loddebolt'],
+['Micro-usb-kabel som klarar data','1',null,0,KJ+encodeURIComponent('micro usb kabel')],
+['Värmetålig tejp (kapton)','1',null,0,KJ+'kaptontape']]]];
+const TK=[['Givare 1 · Givare 2','Kylflänsen · Luften i rummet','Lägg värmetålig tejp mellan spetsen och kylflänsen, annars ger kortet fel.'],['Usb-kabel','ESP32','Ger ström och för över programmet.'],
+['Båda givarkorten: Vin och GND','3V3 och GND på ESP32','Ström till korten.'],
+['Båda givarkorten: CLK och DO','GPIO18 och GPIO19','Korten delar på två ledningar.'],
+['Givarkort 1: CS · Givarkort 2: CS','GPIO16 · GPIO17','Så väljer ESP32 vilket kort den läser.'],
+['GPIO26, via 220 Ω','MOSFET 1, gate','Styr grillelementet, här effektmotståndet.'],
+['GPIO27, via 220 Ω','MOSFET 2, gate','Styr underelementet, här lysdioden.'],
+['Gate på varje MOSFET, via 10 kΩ','GND','Håller värmen av tills programmet har startat.'],
+['Source på varje MOSFET','12 V minus','Vägen tillbaka för strömmen. Dra den grovt och kort från MOSFET 1.'],
+['12 V plus','Effektmotståndet, vidare till drain på MOSFET 1','Dra grova, korta kablar utanför kopplingsdäcket. Det drar 1,2 A.'],
+['5V på ESP32, via 220 Ω','Lysdiodens långa ben. Det korta till drain på MOSFET 2.','I kåtan ersätts lysdioden av ett SSR.'],
+['12 V minus','GND på ESP32','De måste ha gemensam jord. Koppla aldrig 12 V plus till ESP32.']];
+const TO=['Kylflänsen håller 40 °C (±2 °C) i 30 minuter.','Motståndet och lysdioden är aldrig på samtidigt.','Värmen stängs av om en givare lossnar.','Värmen är av efter omstart och efter strömavbrott.','Mobilen kan styra allt via ESP32:ans eget wifi, utan internet.'];
+{const kr=n=>f(Math.round(n))+' kr',sm=i=>TB[i][2].reduce((s,x)=>s+(x[2]||0),0);
+$('tsum').innerHTML='<div><b>ca '+kr(Math.round(sm(0)/10)*10)+'</b><span>flyttar med till kåtan</span></div><div><b>ca '+kr(Math.round(sm(1)/10)*10)+'</b><span>används bara i testet</span></div>';
+$('tlist').innerHTML=TB.map(g=>'<div class="grp">'+g[0]+'<span>'+g[1]+'</span></div><div class="scroll"><table class="stack"><thead><tr><th>Del</th><th>Antal</th><th>Pris (NOK)</th>'+(g[2][0][5]?'<th>I kåtan</th>':'')+'</tr></thead><tbody>'+g[2].map(x=>'<tr><td>'+(x[4]?'<a href="'+x[4]+'" target="_blank" rel="noopener">'+esc(x[0])+' ↗</a>':esc(x[0]))+(x[6]?'<br><span class="mut">'+x[6]+'</span>':'')+'</td><td>'+x[1]+'</td><td>'+(x[2]===null?'kolla i butiken':x[2]===0?'har ni redan':(x[3]?'ca ':'')+kr(x[2])+(x[3]?' (uppskattat)':''))+'</td>'+(x[5]?'<td><button type="button" class="chip" data-rk="'+x[5]+'">'+P[x[5]].n+'</button></td>':'')+'</tr>').join('')+'</tbody></table></div>').join('')+'<p class="mut">Priserna är från december 2026. Kontrollera pris och lager innan ni beställer. Delarna som flyttar med ingår redan i summan högst upp på sidan.</p>';
+$('tkop').tBodies[0].innerHTML=TK.map(x=>'<tr>'+x.map(y=>'<td>'+y+'</td>').join('')+'</tr>').join('');
+$('tok').innerHTML=TO.map(x=>'<li>'+x+'</li>').join('');}
 $('glt').tBodies[0].innerHTML=Object.keys(G).map(k=>'<tr><td><b>'+esc(k)+'</b></td><td>'+esc(G[k])+'</td></tr>').join('');
 
 function info(k){info0(k);$('info').insertAdjacentHTML('afterbegin','<button type="button" class="sbar" id="sbar" aria-label="Visa mer eller mindre"><span></span></button>');}
@@ -356,7 +408,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('.gl');if(g){cons
 if(e.target.closest('#clr')){choose('',false);return;}
 const c=e.target.closest('#list .chip');if(c){choose(c.dataset.k===sel?'':c.dataset.k,true);if(innerWidth<980)$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});return;}
 const fl=e.target.closest('[data-f]');if(fl){setFlt(fl.dataset.f);return;}
-const rk=e.target.closest('[data-rk]');if(rk){choose(rk.dataset.rk,true);if(rk.closest('#sch'))$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}});
+const rk=e.target.closest('[data-rk]');if(rk){choose(rk.dataset.rk,true);if(rk.closest('#sch,#test'))$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}});
 document.addEventListener('keydown',e=>{const n=e.target.closest&&e.target.closest('#sch [data-rk]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();n.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
 $('cabbtn').addEventListener('click',()=>setCab(!cabMode));
 $('l-cab').addEventListener('click',()=>setLay(!layCab,layEl));$('l-el').addEventListener('click',()=>setLay(layCab,!layEl));
@@ -527,7 +579,7 @@ cyl(2.6,2,0xc9ccd0,'ugnstermostat',10,BY-6.5,-41.8,{r:[Math.PI/2,0,0],m:MET});cy
 box(.8,16,11,0x9da3a8,'ssr',-16.4,BY+1,BZ,{m:MET});
 for(let i=0;i<6;i++)box(4.4,16,.35,0xb5bbc0,'ssr',-19,BY+1,BZ-4.4+i*1.76,{m:MET});
 box(5.2,2.8,.4,0x1f3a5f,'esp32',-9,BY+7,-41);box(1.6,1.8,.4,0xc0c4c8,'esp32',-9.6,BY+7,-41.4,{m:MET});
-cyl(.5,12,0x1d1d1d,'esp32',-12,BY+19,BZ-3);cyl(1,1.5,0xc0a060,'esp32',-12,BY+13.6,BZ-3,{m:MET});
+box(4.2,.8,.12,0x2a2a2a,'esp32',-9,BY+11,-41);tube([[-9.6,BY+8.2,-41.5],[-11.6,BY+9.6,-41.6],[-9,BY+11,-41.2]],.1,0x1d1d1d,'esp32');
 [-12,-8.5].forEach(x=>box(1.6,2.4,.3,0xb0262c,'max',x,BY+1,-41));
 box(5,3.5,.3,0x3c7a3c,'driv',-10,BY-6,-41);[-11.4,-8.6].forEach(x=>box(.8,1,.6,0x111111,'driv',x,BY-6,-41.4));
 [-12,-8,-4,0,4,8,12].forEach(x=>cyl(.9,1.6,0x3a3a3a,'dosa',x,BY-13.8,BZ));
